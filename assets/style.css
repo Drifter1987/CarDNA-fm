@@ -81,6 +81,7 @@
   cursor: pointer;
 }
 .theme-toggle:hover { color: var(--text); border-color: var(--lime); }
+.theme-toggle svg { width: 14px; height: 14px; display: block; }
 
 
 * { box-sizing: border-box; }

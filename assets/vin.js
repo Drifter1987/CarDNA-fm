@@ -620,6 +620,15 @@
         button.textContent = "Saved ✓";
         button.disabled = true;
 
+        /* A visitor with no account keeps the car in this browser only — the decoder is the public
+           front door (D-18) — so say where it went instead of implying a garage that does not exist. */
+        var authNow = window.CarDNAAuth;
+        if (!authNow || !authNow.state || !authNow.state.session) {
+          button.textContent = "Saved here ✓";
+          setHint("Saved in this browser. Sign in to keep it with your account and on other devices.", false);
+          return;
+        }
+
         /* Saved here at once; whether it reached the account is reported when the server has
            answered, and again later if it had to wait. */
         if (saved && saved.sync && saved.sync.then) {

@@ -4,17 +4,31 @@
 
   /* ---------------------------------------------------------------- theme
      Dark by default; light when the visitor picks it, remembered per browser.
-     The toggle sits in the header actions so it is reachable on every page. */
+     The toggle sits in the header actions so it is reachable on every page.
+     The control carries the icon of what pressing it does — a sun while the page is dark — because
+     a one-word label ("Light") read as a statement of the current mode to some people. The words
+     live in the accessible name and the tooltip instead. */
   var THEME_KEY = "cardna.theme";
   var root = document.documentElement;
+
+  var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/>' +
+    '<path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4' +
+    'M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke-linecap="round"/></svg>';
+
+  var MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" ' +
+    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function applyTheme(theme) {
     if (theme === "light") { root.setAttribute("data-theme", "light"); }
     else { root.removeAttribute("data-theme"); }
+
+    var light = theme === "light";
     document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
-      button.textContent = theme === "light" ? "Dark" : "Light";
-      button.setAttribute("aria-label",
-        theme === "light" ? "Switch to dark mode" : "Switch to light mode");
+      button.innerHTML = light ? MOON_ICON : SUN_ICON;
+      button.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
+      button.title = light ? "Switch to dark mode" : "Switch to light mode";
     });
   }
 

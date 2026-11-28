@@ -52,7 +52,7 @@ npx serve .
 | `assets/billing.js` | Checkout, the billing portal, invoices and overage — the shape a payment processor will return, without ever claiming a charge |
 | `assets/waitlist.js` · `assets/bulk.js` · `assets/api.js` · `assets/team.js` · `assets/account.js` · `assets/vehicle.js` · `assets/report.js` | The waitlist, bulk VIN upload (real CSV parsing), API key, team seats, data export/deletion, recalls and shareable-report modules behind the garage, pricing and decoder panels |
 | `assets/supabase-config.js` | Project URL and the publishable key. Only those two — never a secret key or a database password |
-| `assets/auth.js` | Accounts over the Supabase REST API: sign-in, sign-up, session refresh, profile (plan and role), the sign-in gate, the account chip, and activity logging |
+| `assets/auth.js` | Accounts over the Supabase REST API: sign-in, sign-up, session refresh, profile (plan and role), the page gate (the decoder, home and catalogue answer a visitor with no account; garage, vault and console do not), the account chip, the decode allowance and activity logging |
 | `assets/admin.js` | Staff console: four tabs with the account table, a filterable activity table and the charts (period, kind and account filters), role and plan control, blocking, and the owner-only read-only "log in as" button — two steps in the page, never a native dialog |
 | `assets/export.js` | Full-record export: Markdown, CSV, a real .xlsx (merged sheet + one sheet per model, written without a library) and print-to-PDF |
 | `assets/motion.css` | Motion layer: entry reveals, panel and tab transitions, pointer spotlight, button sheen, the animated parts diagram and the VIN scan. Inert unless `motion.js` runs |
@@ -132,7 +132,10 @@ the encrypted vault, Markdown / CSV / PDF / Excel export, the staff console, ana
 staff-readable), the **shareable report** at `report.html?vin=…` (the filed record only, readable without
 an account, served from the VIN cache — and a VIN shows there once someone has decoded it while signed in;
 the decoder's panel copies the link, and the report has its own Share button), the free plan's limits
-(3 decodes in total, 1 saved vehicle), and self-serve account export and deletion.
+(3 decodes in total, 1 saved vehicle), self-serve account export and deletion, and **a public decoder** —
+`index.html`, `decode.html` and `makes.html` answer a visitor with no account at all, because vPIC is free
+and keyless and the catalogue is static. A visitor's three decodes are counted in the browser and move into
+the account at sign-in; the garage, the vault and the console stay behind the gate (`D-18`).
 
 **Finished, waiting for its service** — `cardna-fm-plan.md` §4.1 and §4.2 name the module and the exact
 wiring for each:

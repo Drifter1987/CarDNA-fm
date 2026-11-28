@@ -10,8 +10,14 @@
   var KEY = String(CONFIG.key || "").trim();
   var SESSION_KEY = "cardna.session";
   /* Pages reachable without a session. reset.html handles its own recovery token,
-     so it must never be bounced to the sign-in gate. */
+     so it must never be bounced to the sign-in gate.
+     The decoder is the public front door (D-18): the home shell, decode.html and the catalogue
+     answer a visitor with no account, because vPIC is free, keyless and the catalogue is static.
+     Everything that holds one account's data — garage, vault, console — stays behind the gate. */
   var PUBLIC_PAGES = {
+    "index.html": 1,
+    "decode.html": 1,
+    "makes.html": 1,
     "about.html": 1,
     "legal.html": 1,
     "pricing.html": 1,
@@ -400,12 +406,18 @@
     return effective().preview ? window.sessionStorage : window.localStorage;
   }
 
+  /* Whose allowance this is. A visitor who has not signed up yet gets the same three decodes on
+     this device, kept under "guest", so the decoder can be the front door (D-18); signing in moves
+     that list into the account, so signing up never hands out a second allowance. */
+  function decodeOwner() {
+    return state.session && state.session.id ? state.session.id : "guest";
+  }
+
   function decodedVins() {
-    if (!state.session) { return []; }
     try {
       var raw = decodeStore().getItem(DECODES_KEY);
       var all = raw ? JSON.parse(raw) : {};
-      var list = all && all[state.session.id];
+      var list = all && all[decodeOwner()];
       return Array.isArray(list) ? list : [];
     } catch (err) {
       return [];
@@ -465,10 +477,12 @@
     return !usage.limited || usage.used < usage.limit || decodedVins().indexOf(vin) !== -1;
   }
 
-  /* Called once a decode has succeeded. Nothing is kept for a plan with no cap. */
+  /* Called once a decode has succeeded. Nothing is kept for a plan with no cap.
+     A visitor with no account is counted too, on this device only: the three free decodes are the
+     same three whether or not an account exists yet, and adoptGuestDecodes() carries them over. */
   function recordDecode(vin) {
     var usage = decodeUsage();
-    if (!usage.limited || !state.session) { return usage; }
+    if (!usage.limited) { return usage; }
 
     var list = decodedVins();
     if (list.indexOf(vin) === -1) {
@@ -478,7 +492,7 @@
         var raw = store.getItem(DECODES_KEY);
         var all = raw ? JSON.parse(raw) : {};
         if (!all || typeof all !== "object" || Array.isArray(all)) { all = {}; }
-        all[state.session.id] = list;
+        all[decodeOwner()] = list;
         store.setItem(DECODES_KEY, JSON.stringify(all));
       } catch (err) { /* storage blocked: the allowance cannot be kept on this device */ }
     }
@@ -490,6 +504,26 @@
     });
 
     return decodeUsage();
+  }
+
+  /* A visitor who decoded before signing up takes that count with them, so a new account is not
+     handed a second allowance of three. One-way and silent: the guest list is emptied. */
+  function adoptGuestDecodes() {
+    if (!state.session || !state.session.id) { return; }
+    try {
+      var raw = window.localStorage.getItem(DECODES_KEY);
+      var all = raw ? JSON.parse(raw) : {};
+      var guest = all && all.guest;
+      if (!Array.isArray(guest) || !guest.length) { return; }
+
+      var mine = Array.isArray(all[state.session.id]) ? all[state.session.id] : [];
+      guest.forEach(function (vin) {
+        if (typeof vin === "string" && mine.indexOf(vin) === -1) { mine.push(vin); }
+      });
+      all[state.session.id] = mine;
+      delete all.guest;
+      window.localStorage.setItem(DECODES_KEY, JSON.stringify(all));
+    } catch (err) { /* storage blocked: nothing to move */ }
   }
 
   /* Store only the selected role and plan. This is a local, read-only preview, not
@@ -831,6 +865,7 @@
 
     if (state.session && !state.profile) { state.profile = await fetchProfile(state.session); }
 
+    adoptGuestDecodes();
     state.ready = true;
     waiters.splice(0).forEach(function (fn) { fn(state.profile); });
 

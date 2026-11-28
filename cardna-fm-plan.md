@@ -68,7 +68,7 @@ the wording is the same on every surface.
 | F-05 | Private vault, AES-256-GCM | `vault.html` | live | — |
 | F-06 | Exports: MD, CSV, PDF, XLSX | `garage.html` | live | — |
 | F-07 | Accounts, roles, plans, profile polling | all | live | — |
-| F-08 | Free limits: 3 decodes, 1 vehicle | decode, garage | live | — |
+| F-08 | Free limits: 3 decodes, 1 vehicle | decode, garage | live; since Turn 55 a visitor without an account gets the same three, counted under `guest` on that device and carried into the account at sign-in | — |
 | F-09 | Pricing page and comparison table | `pricing.html`, index | live | — |
 | F-10 | Staff console: grants, blocking, activity | `admin.html` | live | — |
 | F-11 | Theme toggle, reduced motion, keyboard tabs | all | live | — |
@@ -85,11 +85,12 @@ the wording is the same on every surface.
 | F-22 | Waitlist / pilot capture | `pricing.html`, `about.html` | live | — |
 | F-23 | Public shareable VIN report | `decode.html` → `report.html?vin=<vin>` | live (limited) | — |
 | F-24 | Owner analytics dashboard | `admin.html` | live | — |
-| F-25 | Self-serve data export and account deletion | `garage.html` | live (limited: deletion untested, owner refused in SQL) | — |
-| F-26 | Server-side entitlement check (decode count) | invisible | SQL ready (`docs/supabase-decode-log-cache-delete.sql`); client wiring next | — |
+| F-25 | Self-serve data export and account deletion | `garage.html` | live (limited): deletion proved end to end on a throwaway account in Turn 39 — the account and its rows go, and its credentials stop working; the browser cleanup after a deletion is still unreliable (the deleted account's chip and a raw foreign-key error were seen, fixed in Turn 40, never re-proved because a re-test needs another throwaway account). The database refuses `owner` by design. | — |
+| F-26 | Server-side entitlement check (decode count) | invisible | live: `assets/auth.js` calls `cardna_decode_usage()` on every decode and `cardna_record_decode()` after one, and takes the server's number when it is higher; `docs/supabase-decode-log-cache-delete.sql` has been run. Not yet proved: the fourth distinct VIN refused after the browser's own list is cleared. | — |
 | F-27 | Server-side VIN cache (`decode_cache`) | invisible | live: vPIC answers are read from and written to `decode_cache.payload` by `assets/vin.js` for signed-in decodes; the report reads it. Proved in Turn 43 (a signed-in decode filled the cache and the report rendered it). | — |
 | F-28 | One account's cloud storage (`cardna_cloud`) | `garage.html`, `vault.html` | live: `assets/cloud.js` mirrors recent lookups and the vault ciphertext per account, queues an offline change and states honestly when the table is missing. Saved vehicles were already per account in `vehicles`. `docs/supabase-user-cloud.sql` has been run and the garage and vault pages confirm it. Design, cost and the metering answer: `docs/cloud-storage.md`. | — |
-| F-29 | Owner's "log in as" view of one account (`cardna_act_as`) | `admin.html` | live and verified in the browser (Turn 47): `assets/actas.js` and a button that only the owner account sees (the database refuses anyone else by role **and** address), showing that account's profile, plan, cars, recent lookups, encrypted vault and decode count **read-only**, with a banner and a way back. Each use is written to `events` as `act_as` / `act_as_end`. It is not a Supabase session: that needs the service-role key on a server (`D-15`). `docs/supabase-owner-act-as.sql` has been run. | — |
+| F-29 | Owner's "log in as" view of one account (`cardna_act_as`) | `admin.html` | live and verified in the browser (Turn 47): `assets/actas.js` and a button that only the owner account sees (the database refuses anyone else by role **and** address), showing that account's profile, plan, cars, recent lookups, encrypted vault and decode count **read-only**, with a banner and a way back. Each use is written to `events` as `act_as` / `act_as_end`. It is not a Supabase session: that needs the service-role key on a server (`D-17`; written as `D-15` until Turn 54, a number already used for the badge text). `docs/supabase-owner-act-as.sql` has been run. | — |
+| F-30 | Public front door: home, decoder and catalogue answer a visitor | `index.html`, `decode.html`, `makes.html` | live (Turn 55, `D-18`): those three leave `PUBLIC_PAGES` in `assets/auth.js`, so a stranger sees a decode rather than a sign-in form; `garage`, `vault` and `admin` stay gated. A guest's three decodes are kept under `guest` on the device and merged into the account by `adoptGuestDecodes()` at sign-in, so signing up cannot hand out a second allowance. A saved vehicle without an account stays in the browser and says so. | — |
 
 ### 4.1 Where the icon stands today
 
@@ -251,9 +252,13 @@ nothing else. Data shapes are final now; the view must not change when the real 
   with a link to the decoder.
 - **Privacy:** the filed record only. The link carries nothing but the VIN; never the note, the garage
   label or the account.
-- **Still open:** the `?vin=` deep link through the preview sign-in hop, and the SEO/indexing claim, which
-  is untested. The cache write and the copy-to-clipboard behaviour were proved in Turn 43 (the decoder's
-  panel copies on submit and shows the link; the report page has its own Share button).
+- **Proved:** the cache write and the copy-to-clipboard behaviour (Turn 43 — the decoder's panel copies on
+  submit and shows the link; the report page has its own Share button), and a populated record rendered from
+  a real cached row (Turn 43).
+- **Still open:** the `?vin=` deep link, which the retired preview's sign-in hop stripped and which has not
+  been retried on the public Pages site (`report.html` is public there, so the query should survive — that is
+  the check to run); the SEO/indexing claim, untested; and the cache's write path, which is open to any
+  signed-in account until `D-17` puts it behind a server function (`F-27`).
 
 ### F-24 · Owner analytics — `analytics`
 
@@ -305,6 +310,11 @@ processor decision; P5 needs the vendor and catalogue decisions.
 - Catalogue licence scope and terms (`D-14`).
 - Transactional email provider and sending domain (`D-4`).
 - Freeze of prices and caps for launch (`D-5`).
+- Server-side functions: the cache write path, the European proxy and a real session swap all need one edge
+  function (`D-17`).
+- The public front door (`D-18`), **decided in Turn 55**: the home shell, the decoder and the catalogue
+  answer a visitor with no account; the garage, the vault and the console stay gated; the guest's three
+  decodes carry into the account. `F-30` is the row that records it.
 
 Each is recorded in `CarDNA-fm-tracker.md` under **Blockers and owner decisions**; none is decided in
 passing.
