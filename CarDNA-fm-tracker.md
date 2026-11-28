@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 27 November 2026 — Chat 1, Turn 53
+> Last updated: 28 November 2026 — Chat 1, Turn 55
 
 ## How this file works
 
@@ -54,10 +54,17 @@ documents into one shell without breaking a single URL.
 
 ## Current state
 
-**Branch** `main`, with a `testing` staging branch beside it. Latest pushed commit is the Turn 53
-documentation commit, on top of `9269911` ("Tracker: record the Pages check after the hardening") and
-`1fa02a1` ("Harden against secrets; record what is public and why"), which sit on `7e09dba`. The Pages
-build was green on the Turn 52 work, and Turn 53 re-checked every internal URL against the live site.
+**Branch** `main`, with a `testing` staging branch beside it. Latest commit is `b11870f` ("Open the front door:
+decoder, home and catalogue need no account"), on top of `ec653f9` ("Publish guard: exclude documents by
+extension, not only by name"), `9269911`, `1fa02a1` and `7e09dba`. **Nothing is pushed since `ec653f9`**, so the
+public site and its CI still serve the Turn 53 state until a push.
+
+**The front door is open (Turn 55, `D-18`).** `index.html`, `decode.html` and `makes.html` left
+`PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes instead of meeting a sign-in form;
+`garage.html`, `vault.html` and `admin.html` are still gated. A guest's decodes are counted under `guest` in
+`cardna.decodes` on that device and merged into the account by `adoptGuestDecodes()` at sign-in, so signing up
+cannot yield a second allowance of three. A car saved without an account stays in the browser and the decoder
+says so. `?v=p54` on all fourteen pages; `assets/auth.js`, `app.js`, `vin.js` and `style.css` changed.
 
 **Publishing (Turn 49).** GitHub Pages serves `main` through Jekyll, and a new `_config.yml` keeps the
 project's documents, `docs/` and the research files off the site. `robots.txt` disallows everything and
@@ -158,7 +165,7 @@ the two-step button, the act-as banner stating the server count, the write refus
 
 | # | Chat | Started | Status | Turns recorded |
 |---|---|---|---|---|
-| 1 | CarDNA-fm build and restructure | 12 Nov 2026 | active | 46 |
+| 1 | CarDNA-fm build and restructure | 12 Nov 2026 | active | 55 |
 
 Add a row here when a new chat starts, and a matching `## Chat N` section below. Never renumber.
 
@@ -842,49 +849,66 @@ surviving record, not a transcript.
 
 ## Open work
 
-Refreshed in Turn 48. Statuses reflect the working tree and the latest browser checks. Do not resume project work until the user asks.
+Refreshed in Turn 54. Statuses reflect the working tree and the latest browser checks. `D-18` is the one item
+that needs nothing but a yes; the rest is either a deployment decision or a check.
 
-1. **Cache write security (`F-27`) — the one thing standing between the preview and a safe public feature.**
-   Any signed-in account may still POST an arbitrary `decode_cache.payload` for any valid VIN, and the report
-   is public, so a poisoned row would be shown to visitors. The fix and the European decode proxy are one
-   piece of work: an edge function that calls vPIC (later the vendor) itself, with the browser losing write
-   access. `docs/cloud-storage.md` argues it; `D-15` is the decision it needs.
-2. **Scroll-reveal blank sections.** Jumping straight to the bottom of a long page leaves sections at
-   opacity 0 (seen twice on `decode.html`, Turn 43). Reveal whatever is already in view, without relying on
-   the observer. Small and self-contained.
+1. **`D-18` closed in Turn 55 — the front door is open.** `index.html`, `decode.html` and `makes.html` answer a
+   visitor with no account; the garage, the vault and the console stay gated; the guest's three decodes live
+   under `guest` on the device and move into the account at sign-in. **Not yet seen in a browser**: the public
+   pages rendering signed out, the guest counter stopping the fourth distinct VIN, and the adoption at
+   sign-in. Those three checks are the first thing to do when a browser is next available.
+2. **Cache write security (`F-27`, `D-17`).** Any signed-in account may still POST an arbitrary
+   `decode_cache.payload` for any valid VIN, and `report.html` is public, so a poisoned row would be shown to
+   visitors. The fix and the European decode proxy are one piece of work: an edge function that calls vPIC
+   (later the vendor) itself, with the browser losing write access. `docs/cloud-storage.md` argues it. Needs
+   a deployment decision, not code alone.
 3. **Unseen in a signed-in session:** the account export's download, the bulk picker at 320 px, the keyboard
-   pass. Fixed in code (Turn 42), never seen to work.
-4. **`?vin=` deep link.** The preview's sign-in hop strips the query. Typed VINs work; the link is unverified.
+   pass. Fixed in code (Turn 42), never seen to work. The free account's session has expired, so this needs
+   the owner's session.
+4. **`?vin=` deep link.** The retired preview's sign-in hop stripped the query. `report.html` is public on
+   Pages, so the check is now a direct visit to `report.html?vin=<cached vin>` — not yet run.
 5. **One tab stop unverified:** the console's arrow-key move between tabs (this browser exposes no key send;
    the handler is code, not an observation).
-6. **The free test account's session expired.** `the free test account` shows three refused queued saves; its
-   server rows are 1 against this browser's 4. Sign it in again before trusting its garage writes.
-7. **Theme label.** It reads LIGHT in dark mode. Deliberate (it names the switch target); may be misread.
-8. **Engine unit.** vPIC returns displacement in litres without a unit; the report shows the raw number.
+6. **The free test account's session expired.** It shows three refused queued saves; its server rows are 1
+   against this browser's 4. Sign it in again before trusting its garage writes.
+7. **Theme label — closed in Turn 55.** The one-word "Light" became a sun/moon icon with the words in the
+   accessible name and the tooltip, so it can no longer be read as the current mode. Not yet seen on a device.
+8. **Engine unit — closed in Turn 55 as not a bug.** vPIC files "3.5" under a field whose own key is
+   "Displacement (L)", so the unit is already in the label; putting it in the value as well would read
+   "3.5 L" twice. Nothing was changed.
 9. **Footer credit.** The credit lives on `legal.html`; the footer links to it as "Data sources". If the Boss
    wants the datasets named on every page, add a short line back.
 10. **Decisions the Boss owns, no code yet:** `D-12` payments, `D-13` European vendor, `D-14` parts licence,
-    `D-4` product-domain email, `D-15` server-side functions, and the `seats` and `api_keys` tables behind
-    the team and API panels.
+    `D-4` product-domain email, `D-17` server-side functions, `D-18` the public front door, and the `seats` and
+    `api_keys` tables behind the team and API panels.
 11. **Account deletion and its stale-session cleanup.** Proven on a disposable account in Turn 39; re-test
     only after a new deletion, which needs a throwaway account.
 12. **Export contents.** The JSON holds browser-local vehicles, which may include refused unsynced rows; the
     note says so. Activity rows are not included.
 13. **`dna-fm-brain`** — needs a real look on a device.
 14. **Plan scroll fix** — stable in FreeMilk phone and desktop previews; confirm in Koder on iOS.
-15. **Addresses remain in git history.** The scrub in Turn 49 cleaned the current files; earlier commits in
-    the public repository still contain the owner and free-test addresses, and removing them needs a force
-    push or a fresh repository. Rotating those two passwords is the cheap hedge.
+15. **Addresses remain in git history.** The Turn 49 scrub cleaned the current files; earlier commits in the
+    public repository still hold the owner and free-test addresses. The Boss decided in Turn 53 to stay
+    public, with both passwords strong and both test addresses disposable; nothing is rotated. Changing that
+    needs a private repository (which on a Free plan also stops Pages) or a fresh repository.
 16. **Keep the publish whitelist honest.** A new internal file is published until it is added to
     `_config.yml`, and a `.nojekyll` file would switch the list off entirely.
+17. **Tracker turn numbering is damaged and cannot be repaired by renumbering.** There are two `### Turn 48`
+    entries (the "what is next" pass and the scroll-reveal fix) and no Turn 51; the Chat index count was six
+    behind until Turn 54. Past entries stay as written (append, never rewrite), so from Turn 54 the number in
+    a heading is the authority and a duplicate is a duplicate.
 
 
 
 ## Blockers and owner decisions
 
-- **SQL not confirmed.** `vehicles.deleted_at`, the vehicle-cap trigger, `status = 'active'` in the
-  `vehicles` and `vault_entries` policies, and a staff-read policy on `events` are now in the repository
-  as `docs/supabase-migration.sql` (Turn 20), but have not been run. Without them the code paths fall back silently.
+- **`SQL applied, behaviour unproved`** (corrected in Turn 54 — this entry said "not confirmed" and
+  contradicted the change log, which records the migrations being confirmed in the dashboard in Turns 22–23).
+  `vehicles.deleted_at`, the vehicle-cap trigger, `status = 'active'` in the `vehicles` and `vault_entries`
+  policies and a staff-read policy on `events` are in the database, and the four later files
+  (`supabase-waitlist.sql`, `supabase-decode-log-cache-delete.sql`, `supabase-user-cloud.sql`,
+  `supabase-owner-act-as.sql`) have each been run and shown working. What has never been exercised: the cap
+  refusing a save at the boundary, a blocked account being refused, and a staff read of `events`.
 - **`D-1`** badge or hamburger in the corner on menu pages — recommendation: keep the menu button.
 - **`D-2`** run the four database changes, after exporting a copy of `vehicles`.
 - **`D-3`** support view: read-only preview or real impersonation — recommendation: preview only.
@@ -911,6 +935,17 @@ Refreshed in Turn 48. Statuses reflect the working tree and the latest browser c
 - **`D-14`** catalogue licence scope and terms — planned, not yet opened for decision. Licence the parts
   data only for a use the vendor allows in writing (display per VIN, no bulk distribution); the plan's
   F-15 entry already says a bulk file may need an edge function instead.
+- **`D-17`** server-side functions — **renumbered in Turn 54.** This decision was written as `D-15` from
+  Turn 46 onwards, but `D-15` is the badge-text decision of Turn 29; every `D-15` in a turn entry *about
+  servers* means `D-17`, and those entries are left as written. One Supabase edge function is the only way
+  to (a) take write access to `decode_cache` away from the browser (`F-27`), (b) keep a vendor key off the
+  page for the European decode (`F-13`), and (c) hold `service_role` for a real session swap (`F-29`).
+  Nothing is deployed and no decision is taken; it needs a Supabase deployment the Boss authorises.
+- **`D-18`** the public front door — **decided and built in Turn 55.** The Boss said "start implementing", so
+  the recommendation was taken: `index.html`, `decode.html` and `makes.html` answer a visitor with no account,
+  `garage` / `vault` / `admin` stay gated, and a guest's three decodes carry into the account at sign-in.
+  Recorded as `F-30` in the plan. The funnel tradeoff stands and is the Boss's to reverse in one line of
+  `PUBLIC_PAGES` if it does not suit.
 
 ## Files in play
 
@@ -1190,6 +1225,9 @@ Refreshed in Turn 48. Statuses reflect the working tree and the latest browser c
 
 
 | 26 Nov 2026 | Turn 46: the owner's read-only "log in as" view (`F-29`) — `docs/supabase-owner-act-as.sql` (RPC `cardna_act_as`, owner **and** the owner account only, refuses self/missing/another owner, audited as `act_as` / `act_as_end`) and `assets/actas.js` (session-scoped view, profile swap for the chip and limits, sticky banner with a way back); the "Log in as" button in `assets/admin.js` for that address alone; writes refused while viewing (garage, cloud, vault, recents); `.actas-bar` style; `actas.js` on five pages; `?v=p50` everywhere; `F-29`, README and `legal.html` copy. Browser found the shared browser signed in as the free test account (its session expired, 3 refused saves) and **`cardna_cloud` live** — the Boss ran `supabase-user-cloud.sql`, so `F-28` is real; `admin.html` showed `USER VIEW` with no "Log in as" button, which is the owner-only rule from the other side. The button itself and the act-as view are unverified (owner not signed in; act-as SQL not run). Committed and pushed. |
+| 28 Nov 2026 | Turns 47–53, recorded in one row because this table stalled after Turn 46: the console rebuilt into four tabs with an activity table and filterable charts (`b3f55f5`); "log in as" fixed end to end (`dabf1ec`); the scroll-reveal bug fixed and deployed (`7ca47b3`); Pages publishes the app only, with `_config.yml`, `robots.txt`, `report.html` `noindex` and a `testing` branch (`7e09dba`); the two addresses scrubbed from the files and from `.gitignore`'s blind spots (`1fa02a1`, `efb950b`); the publish rule written into `instructions.md`, the plan and `README.md` (`f8e72e5`); the exclude list defended by file extension (`ec653f9`). |
+| 28 Nov 2026 | Turn 54: what needs updating, improved or fixed — the front door found behind the sign-in wall (`D-18`, opened), `D-15`'s double assignment corrected to `D-17`, the stale "SQL not confirmed" blocker corrected against the change log, the plan's `F-23`, `F-25` and `F-26` rows brought up to what the browser proved, open work refreshed and repaired (the scroll fix retired, the `?vin=` item reframed for the public site), and the tracker's turn-numbering damage recorded. Documents only; no code, no asset, no version bump. |
+| 28 Nov 2026 | Turn 55: `D-18` built — `index.html`, `decode.html` and `makes.html` answer a visitor with no account (`PUBLIC_PAGES`), a guest's three decodes are counted under `guest` and adopted at sign-in (`adoptGuestDecodes`), a car saved without an account says it stayed in the browser, the theme toggle became a sun/moon icon, `legal.html` states the guest rule, `F-30` added to the plan, `?v=p54` on all fourteen pages. |
 
 
 
@@ -1492,3 +1530,84 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Open**: unchanged — the cache write gap needs the server function (`D-15`), the Supabase sign-up toggle
   is the Boss's to press (optional; their three accounts keep working either way), and the addresses stay in
   the history while the repository is public.
+
+
+
+### Turn 54 — What needs updating, improved or fixed: the front door found behind the sign-in wall
+
+- **Input**: "What's the plan now? What needs to be updated, improved or fixed?"
+- **Output**: audited the four reference documents against `assets/auth.js`, the plan's registry and the
+  latest browser evidence, then corrected six statements. No application code changed, so nothing was
+  published and no version was bumped.
+  1. **`D-18` opened: the front door is behind the sign-in wall.** `PUBLIC_PAGES` holds eight pages; every
+     other one redirects to `signin.html?next=…` when Supabase is configured. That includes `index.html`
+     (home and the decoder tab), `decode.html` and `makes.html`, so a stranger sees a sign-in form where the
+     plan promises "the public front door is the decoder". Seen on the live site in Turn 52. Recommendation
+     recorded in Blockers: open those three, keep `garage` / `vault` / `admin` gated, and let a visitor's
+     free decodes carry into the account at sign-up. It is a funnel decision, so it is the Boss's.
+  2. **`D-15` was assigned twice** — the "Coming soon" badge text (Turn 29) and server-side functions
+     (Turns 46–48 and the plan's `F-29` row). Server work is now **`D-17`** in every live section; the turn
+     entries that wrote `D-15` about a server stay as written and are covered by the renumbering note in
+     Blockers.
+  3. **A blocker contradicted the change log.** Blockers said the four `supabase-migration.sql` changes "have
+     not been run", while the change log records them confirmed in the dashboard in Turns 22–23 and four
+     later SQL files have been run since. Rewritten as *SQL applied, behaviour unproved*, naming what has
+     still never been exercised: a save refused at the cap, a blocked account refused, a staff read of
+     `events`.
+  4. **The plan's registry was behind the browser.** `F-25` still read "deletion untested" (proved on a
+     throwaway account in Turn 39); `F-26` still read "SQL ready, client wiring next" (wired, and the SQL
+     run); `F-23` still described the `?vin=` deep link through "the preview sign-in hop", a preview that was
+     retired in Turn 49. All three now state what is proved and what is not, and `F-23` names the check that
+     replaces the blocked one: a direct visit to `report.html?vin=<cached vin>` on Pages.
+  5. **Open work refreshed and repaired** (it was dated Turn 48 and listed the scroll-reveal bug as open,
+     four turns after it was fixed): the front door added first, the scroll fix retired, the `?vin=` item
+     reframed for the public site, the decisions list given `D-17` and `D-18`, and the address item rewritten
+     to record the Boss's Turn 53 decision and the strong passwords rather than advising a rotation.
+  6. **The tracker's own numbering is damaged**: two `### Turn 48` entries and no Turn 51, and a Chat index
+     count six turns behind. Recorded as open work 17; past entries are not renumbered.
+- **Files**: `cardna-fm-plan.md` (five edits: `F-23`, `F-25`, `F-26`, the `D-17` reference, §8's decisions),
+  this tracker (front matter, chat index count, current state, open work, blockers, change log, this entry).
+- **Verified**: by reading `assets/auth.js` (`PUBLIC_PAGES` at lines 14–23, `gate()` at 546–553) and the
+  Turn 52 live-site observation that `index.html` lands on `signin.html?next=index.html`. Nothing was checked
+  in a browser this turn, and nothing needed to be: no page, stylesheet or script changed.
+- **Commits**: none — the two documents are uncommitted on `main`, on top of `ec653f9`.
+- **Open**: `D-18` (one word from the Boss), `D-17` (a deployment decision), the three checks behind a
+  signed-in session, the `?vin=` check on Pages, and the small copy fixes (theme label, engine unit).
+
+
+
+### Turn 55 — `D-18` built: the decoder is the front door, and the allowance follows the visitor
+
+- **Input**: "Start implementing and commit and update the tracker" — the green light for the plan of Turn 54,
+  whose first item was the front door behind the sign-in wall.
+- **What was built**, all in one commit (`b11870f`, `?v=p54` on all fourteen pages):
+  - **The gate opens on three pages.** `PUBLIC_PAGES` in `assets/auth.js` now holds `index.html`,
+    `decode.html` and `makes.html` beside the eight public ones, with the reason in the comment. `garage.html`,
+    `vault.html` and `admin.html` keep bouncing to `signin.html?next=…`, because they hold one account's data.
+  - **A visitor gets the same three decodes.** `decodeOwner()` returns the session's id or the string
+    `"guest"`, and `decodedVins()` / `recordDecode()` use it, so the browser counter and the wall work for
+    somebody who has never signed up. The server call is unchanged and does nothing without a session.
+  - **The count moves into the account.** `adoptGuestDecodes()` runs once in `boot()` when a session exists:
+    it merges `guest` into that account's list and deletes the guest list, so signing up cannot hand out a
+    second allowance of three. It is one-way and silent.
+  - **A car saved without an account says so.** The decoder's save handler short-circuits before the sync
+    machinery: the button reads "Saved here ✓" and the hint says "Saved in this browser. Sign in to keep it
+    with your account and on other devices." Previously the module would have written to `localStorage` and
+    said nothing about where the car was.
+  - **The theme toggle is an icon.** `assets/app.js` renders a sun while the page is dark and a moon while it
+    is light, with the words in `aria-label` and `title`, because "LIGHT" in dark mode was read by some as a
+    statement of the current mode. `assets/style.css` sizes the glyph at 14 px.
+  - **Copy that followed.** `index.html`'s hero no longer says "Free with an account" (it says three decodes
+    with no account), `decode.html`'s description and its share-panel sentence say a report is filed by a
+    signed-in decode, and `legal.html` states the guest rule and the move at sign-up. `README.md` describes
+    the gate and `cardna-fm-plan.md` gained `F-30` plus the decision under §8.
+- **Not verified — this turn's honest gap.** No browser check ran: the public pages rendering signed out, the
+  guest counter refusing a fourth distinct VIN, the adoption at sign-in and the new icon are all reasoned
+  from the code, not seen. Nothing is pushed, so the live site still serves `ec653f9`.
+- **Files**: `assets/auth.js`, `assets/vin.js`, `assets/app.js`, `assets/style.css`, `index.html`,
+  `decode.html`, `makes.html`, `legal.html`, all fourteen pages (version), `README.md`, `cardna-fm-plan.md`.
+- **Commits**: `b11870f` (code, copy and the two documents) and the tracker commit that carries this entry.
+- **Open**: the three checks above; `D-17` (the server function for the cache write path) is now the largest
+  remaining item, and the small fixes of Turn 54's item 4 are done — with one retired rather than "fixed": the
+  engine displacement reads a bare number under a field labelled "Displacement (L)", so the unit is already in
+  the key and nothing was changed.
