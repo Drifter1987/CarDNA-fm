@@ -24,6 +24,12 @@
     return { ok: false, error: "preview", message: reason };
   }
 
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"]/g, function (chr) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[chr];
+    });
+  }
+
   /* Saved from inside the click that asked for it. A download started later, from a timer, can
      lose that click, and the browser then opens the file in the tab instead of saving it. */
   function download(text, type, name) {
@@ -95,17 +101,30 @@
       };
 
       var name = "cardna-account-" + stamp() + ".json";
+      var text = JSON.stringify(payload, null, 2);
 
       /* Started here, inside the click: the surface runner calls this synchronously from the
          button, so the save belongs to that click and the tab stays where it is. */
-      download(JSON.stringify(payload, null, 2), "application/json;charset=utf-8", name);
+      download(text, "application/json;charset=utf-8", name);
+
+      /* Some browsers ignore the download attribute and open the blob in the tab instead of saving
+         it — seen in the Turn 56 check, where the export replaced the page. The same JSON is offered
+         here, so the file is never out of reach, whatever the browser does with the anchor. */
+      var html = text.length < 200000
+        ? '<details class="export-json"><summary>Show the JSON</summary>' +
+            '<p class="recall-more">If your browser opened the file in a tab instead of saving it, ' +
+            "select this and copy it.</p>" +
+            '<pre class="export-json-pre">' + esc(text) + "</pre></details>"
+        : "";
 
       return {
         ok: true,
         filename: name,
-        message: "Downloaded " + name + " — your profile, " + vehicles.length +
+        message: "Saved as " + name + " — your profile, " + vehicles.length +
           " saved vehicle" + (vehicles.length === 1 ? "" : "s") +
-          (vault ? " and your encrypted vault" : "") + "."
+          (vault ? " and your encrypted vault" : "") +
+          (html ? ". If it opened in a tab instead, the JSON is below." : "."),
+        html: html
       };
     },
 
