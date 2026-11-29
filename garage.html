@@ -170,6 +170,9 @@
                     data-call="CarDNAAccount.deleteAccount">Delete my account</button>
           </div>
           <p class="surface-status" data-surface-status aria-live="polite"></p>
+          <!-- The export's own copy of the JSON lands here, for a browser that opens the file
+               in the tab instead of saving it. Without this node surfaces.js has nowhere to put it. -->
+          <div class="surface-output" data-surface-output></div>
         </div>
       </div>
     </div>
