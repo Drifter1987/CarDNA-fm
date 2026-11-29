@@ -31,12 +31,16 @@
   }
 
   /* Saved from inside the click that asked for it. A download started later, from a timer, can
-     lose that click, and the browser then opens the file in the tab instead of saving it. */
+     lose that click, and the browser then opens the file in the tab instead of saving it.
+     The anchor also targets a new tab, so a browser that ignores the download attribute opens the
+     JSON beside the app instead of replacing the page the visitor was using. */
   function download(text, type, name) {
     var url = URL.createObjectURL(new Blob([text], { type: type }));
     var link = document.createElement("a");
     link.href = url;
     link.download = name;
+    link.target = "_blank";
+    link.rel = "noopener";
     document.body.appendChild(link);
     link.click();
     link.remove();
