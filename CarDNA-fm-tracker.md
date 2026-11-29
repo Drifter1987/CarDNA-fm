@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 28 November 2026 — Chat 1, Turn 55
+> Last updated: 29 November 2026 — Chat 1, Turn 56
 
 ## How this file works
 
@@ -54,17 +54,20 @@ documents into one shell without breaking a single URL.
 
 ## Current state
 
-**Branch** `main`, with a `testing` staging branch beside it. Latest commit is `b11870f` ("Open the front door:
-decoder, home and catalogue need no account"), on top of `ec653f9` ("Publish guard: exclude documents by
-extension, not only by name"), `9269911`, `1fa02a1` and `7e09dba`. **Nothing is pushed since `ec653f9`**, so the
-public site and its CI still serve the Turn 53 state until a push.
+**Branch** `main`, with a `testing` staging branch beside it. Latest commit is `b572386` ("Give the export panel
+somewhere to put its JSON"), pushed, on top of `dfda48f`, `bd38272`, `5dae17f` and `b11870f`. The Pages build and
+deploy were green on `5dae17f`; `b572386` was verified in the browser after its deploy landed, which took one
+reload.
 
-**The front door is open (Turn 55, `D-18`).** `index.html`, `decode.html` and `makes.html` left
-`PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes instead of meeting a sign-in form;
-`garage.html`, `vault.html` and `admin.html` are still gated. A guest's decodes are counted under `guest` in
-`cardna.decodes` on that device and merged into the account by `adoptGuestDecodes()` at sign-in, so signing up
-cannot yield a second allowance of three. A car saved without an account stays in the browser and the decoder
-says so. `?v=p54` on all fourteen pages; `assets/auth.js`, `app.js`, `vin.js` and `style.css` changed.
+**The front door is open and proved (Turn 55 built it, Turn 56 checked it on the live site).** `index.html`,
+`decode.html` and `makes.html` left `PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes
+instead of meeting a sign-in form; `garage.html`, `vault.html` and `admin.html` are still gated. A guest's
+decodes are counted under `guest` in `cardna.decodes` on that device and merged into the account by
+`adoptGuestDecodes()` at sign-in, so signing up cannot yield a second allowance of three. A car saved without
+an account stays in the browser and the decoder says so. `?v=p56` on all fourteen pages. **Signed in as the
+owner** the decoder, the catalogue, the garage, the vault and the report all behave; **the guest half — the
+count, the refusal on a fourth VIN, the adoption — has never been seen**, because testing it needs a
+signed-out session.
 
 **Publishing (Turn 49).** GitHub Pages serves `main` through Jekyll, and a new `_config.yml` keeps the
 project's documents, `docs/` and the research files off the site. `robots.txt` disallows everything and
@@ -165,7 +168,7 @@ the two-step button, the act-as banner stating the server count, the write refus
 
 | # | Chat | Started | Status | Turns recorded |
 |---|---|---|---|---|
-| 1 | CarDNA-fm build and restructure | 12 Nov 2026 | active | 55 |
+| 1 | CarDNA-fm build and restructure | 12 Nov 2026 | active | 56 |
 
 Add a row here when a new chat starts, and a matching `## Chat N` section below. Never renumber.
 
@@ -852,21 +855,24 @@ surviving record, not a transcript.
 Refreshed in Turn 54. Statuses reflect the working tree and the latest browser checks. `D-18` is the one item
 that needs nothing but a yes; the rest is either a deployment decision or a check.
 
-1. **`D-18` closed in Turn 55 — the front door is open.** `index.html`, `decode.html` and `makes.html` answer a
-   visitor with no account; the garage, the vault and the console stay gated; the guest's three decodes live
-   under `guest` on the device and move into the account at sign-in. **Not yet seen in a browser**: the public
-   pages rendering signed out, the guest counter stopping the fourth distinct VIN, and the adoption at
-   sign-in. Those three checks are the first thing to do when a browser is next available.
+1. **The guest half of `D-18` is still unproven.** Signed in as the owner on the live site, the decoder, the
+   catalogue and the garage all behave (Turn 56). What has never been exercised: a visitor with **no session**
+   getting three decodes and being refused the fourth distinct VIN, and the adoption into an account at
+   sign-in. Checking it needs a signed-out or private window; signing the owner out to test it is not worth
+   the risk.
 2. **Cache write security (`F-27`, `D-17`).** Any signed-in account may still POST an arbitrary
    `decode_cache.payload` for any valid VIN, and `report.html` is public, so a poisoned row would be shown to
    visitors. The fix and the European decode proxy are one piece of work: an edge function that calls vPIC
    (later the vendor) itself, with the browser losing write access. `docs/cloud-storage.md` argues it. Needs
    a deployment decision, not code alone.
-3. **Unseen in a signed-in session:** the account export's download, the bulk picker at 320 px, the keyboard
-   pass. Fixed in code (Turn 42), never seen to work. The free account's session has expired, so this needs
-   the owner's session.
-4. **`?vin=` deep link.** The retired preview's sign-in hop stripped the query. `report.html` is public on
-   Pages, so the check is now a direct visit to `report.html?vin=<cached vin>` — not yet run.
+3. **The checks of Turn 56, and the two that remain.** Seen on the live site as the owner: the decode, the
+   garage, the vault, the report deep link, the bulk picker at 390 px and the export's fallback. **Still
+   unseen:** 320 px (this browser's narrowest is 390), the console's arrow-key tab move (no key send), and a
+   real file save on export — the `download` attribute was ignored in the checking browser, so the JSON is
+   shown in the panel instead.
+4. **`?vin=` deep link — closed in Turn 56.** `report.html?vin=1HGCM82633A004352` opened directly on Pages and
+   rendered "2003 HONDA Accord" with its twelve fields, so the query survives on the public site. The old
+   blocker was the retired preview's sign-in hop.
 5. **One tab stop unverified:** the console's arrow-key move between tabs (this browser exposes no key send;
    the handler is code, not an observation).
 6. **The free test account's session expired.** It shows three refused queued saves; its server rows are 1
@@ -1228,6 +1234,7 @@ that needs nothing but a yes; the rest is either a deployment decision or a chec
 | 28 Nov 2026 | Turns 47–53, recorded in one row because this table stalled after Turn 46: the console rebuilt into four tabs with an activity table and filterable charts (`b3f55f5`); "log in as" fixed end to end (`dabf1ec`); the scroll-reveal bug fixed and deployed (`7ca47b3`); Pages publishes the app only, with `_config.yml`, `robots.txt`, `report.html` `noindex` and a `testing` branch (`7e09dba`); the two addresses scrubbed from the files and from `.gitignore`'s blind spots (`1fa02a1`, `efb950b`); the publish rule written into `instructions.md`, the plan and `README.md` (`f8e72e5`); the exclude list defended by file extension (`ec653f9`). |
 | 28 Nov 2026 | Turn 54: what needs updating, improved or fixed — the front door found behind the sign-in wall (`D-18`, opened), `D-15`'s double assignment corrected to `D-17`, the stale "SQL not confirmed" blocker corrected against the change log, the plan's `F-23`, `F-25` and `F-26` rows brought up to what the browser proved, open work refreshed and repaired (the scroll fix retired, the `?vin=` item reframed for the public site), and the tracker's turn-numbering damage recorded. Documents only; no code, no asset, no version bump. |
 | 28 Nov 2026 | Turn 55: `D-18` built — `index.html`, `decode.html` and `makes.html` answer a visitor with no account (`PUBLIC_PAGES`), a guest's three decodes are counted under `guest` and adopted at sign-in (`adoptGuestDecodes`), a car saved without an account says it stayed in the browser, the theme toggle became a sun/moon icon, `legal.html` states the guest rule, `F-30` added to the plan, `?v=p54` on all fourteen pages. |
+| 29 Nov 2026 | Turn 56: pushed the front door and checked it on the live site as the owner — decoder, catalogue, garage, vault, report deep link, 390 px bulk picker, icon theme control all confirmed; found the account export replacing the tab, so the anchor now targets a new tab and the panel carries the same JSON under "Show the JSON" (needs a `[data-surface-output]` node, added to `garage.html`); `?v=p56`. |
 
 
 
@@ -1611,3 +1618,53 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
   remaining item, and the small fixes of Turn 54's item 4 are done — with one retired rather than "fixed": the
   engine displacement reads a bare number under a field labelled "Displacement (L)", so the unit is already in
   the key and nothing was changed.
+
+
+
+### Turn 56 — The front door checked on the live site, and the export given a second way out
+
+- **Input**: "Check again and continue. Im signed in now", then the Boss's answers: push `main`, and the sign-in
+  was made in this chat's browser.
+- **Pushed** `b11870f` and `5dae17f` (the front door and its tracker entry), then three more commits from what
+  the check found: `bd38272`, `dfda48f`, `b572386`.
+- **Verified on `https://drifter1987.github.io/CarDNA-fm/` as `drifter_87@live.com`** (owner, desktop 1280×800,
+  owner-only paths untouched, nothing signed out, nothing deleted):
+  - **The deploy is live**: the served `assets/auth.js` carries `index.html`, `decode.html` and
+    `makes.html` in `PUBLIC_PAGES`, and the served `assets/app.js` carries the sun and moon icons.
+  - **`decode.html` opens with no redirect**, header chip `drifter_87@live.com · ROLE · OWNER · Sign out`, theme
+    control an icon (sun in dark, moon in light, page toggles and back).
+  - **A decode works**: `1HGCM82633A004352` → `2003 HONDA Accord · 30 of 104 fields filed`, hint
+    "Decoded from NHTSA vPIC + structural decode — full field set, free.", `Copy VIN` and `Save to garage`
+    present, RECENT chip below. **No quota suffix**, which is right: the owner has no plan cap.
+  - **`garage.html`** shows its 4 vehicles and **`vault.html`** opens with its empty state and the
+    "In your account, in Supabase — available on any device while you are online." line.
+  - **`report.html?vin=1HGCM82633A004352` renders the record** — "2003 HONDA Accord", twelve fields, the
+    caption "Only what the NHTSA register filed. Nothing here is a note, a label or an account." **The `?vin=`
+    deep link, open since Turn 40, is therefore closed**: the retired preview's sign-in hop was the blocker.
+  - **At the browser's narrowest width (390 px — it has no 320 px mode)** the bulk upload picker is a bordered
+    pill reading "CHOOSE A CSV FILE" + "No file chosen", fully inside its card, nothing clipped, no horizontal
+    scroll; the four account panels stack and "Your data" fits.
+- **Found and fixed: the export replaced the page.** Pressing `Download everything` navigated the tab to a
+  `blob:` address showing raw JSON — the open item since Turn 38. Two changes in `assets/account.js`:
+  1. the download anchor now carries `target="_blank" rel="noopener"`, so a browser that ignores the `download`
+     attribute opens the file beside the app instead of over it;
+  2. the same JSON is offered in the panel, under a `Show the JSON` disclosure with the sentence "If your
+     browser opened the file in a tab instead of saving it, select this and copy it."
+  The second needed a **`[data-surface-output]` node added to `garage.html`'s "Your data" surface**: the
+  runtime writes `result.html` only into that node, and the panel had only a status line, so without it the
+  fallback would have been dead code. The inspector found that by reading `assets/surfaces.js`, not by clicking.
+- **Verified after the fix** (second deploy): the status line reads "Saved as cardna-account-2026-11-29.json —
+  your profile, 4 saved vehicles. If it opened in a tab instead, the JSON is below.", `SHOW THE JSON` opens a
+  bordered monospace block capped at 320 px that scrolls inside the card, it holds the full export (account,
+  4 vehicles, one recent lookup, `vaultCipherText: null`, the note), and the page stays usable.
+- **Honest limits of this check.** In the checking browser the `download` attribute is ignored even with
+  `target="_blank"`, so **no file was saved and no save was observed** — whether a real desktop browser writes
+  the file is unverified; the fallback is what makes the export usable either way. `320 px` is unavailable (the
+  browser's narrowest is 390). The console's arrow-key tab move is still unobserved (the tool cannot send keys).
+  The **guest half of `D-18`** — a signed-out visitor's three decodes, the refusal on a fourth distinct VIN, the
+  adoption at sign-in — was not tested, because it needs a signed-out session.
+- **Files**: `assets/account.js`, `assets/style.css`, `garage.html`, all fourteen pages (`?v=p56`), this tracker.
+- **Commits**: `b11870f`, `5dae17f`, `bd38272`, `dfda48f`, `b572386`, and the tracker commit that carries this
+  entry. All pushed.
+- **Open**: `D-17` (the server function that closes the cache write path) is now the largest remaining item; the
+  guest half of `D-18`; 320 px; the arrow-key tab move; and the export's real file save.
