@@ -538,10 +538,10 @@
       text.textContent = "Removed " + name + ". ";
     }
 
+    /* Only what is ticked. This used to fall back to every saved car, so a download pressed with
+       nothing ticked exported the whole garage instead of asking for a selection (Turn 61). */
     function chosen() {
-      var all = items();
-      var picked = all.filter(function (item) { return selected[item.vin]; });
-      return picked.length ? picked : all;
+      return items().filter(function (item) { return selected[item.vin]; });
     }
 
     /* ------------------------------------------------------------------ rows */
@@ -722,7 +722,12 @@
       }
 
       var vehicles = chosen();
-      if (!vehicles.length) { status("Nothing saved to export yet.", "error"); return; }
+      if (!vehicles.length) {
+        status(items().length
+          ? "Select at least one vehicle — or tick Select all — then download."
+          : "Nothing saved to export yet.", "error");
+        return;
+      }
 
       busy = true;
       /* The wording says what happens: a saved car is usually already filed, so nothing is decoded

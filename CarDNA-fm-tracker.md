@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 1 December 2026 — Chat 1, Turn 60
+> Last updated: 1 December 2026 — Chat 1, Turn 61
 
 ## How this file works
 
@@ -1860,3 +1860,41 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Answers given, not code**: (1) what a CSV is and that the box now accepts a pasted list; (5) what the Supabase
   sign-up toggle and the two launch switches (`robots.txt`, `report.html`'s `noindex`) do, and why they are the last
   step before launch. `F-18` (the API key) was deferred by the Boss: keep for later.
+
+
+
+### Turn 61 — A download with nothing ticked exported the whole garage; the audit, the perf pass and the grades
+
+- **Input**: five points — "I will send you all the exported files … one file from download everything"; "even if
+  no car has been selected … all vehicles are getting exported, I expect a message saying select at least one car";
+  "Check the app for duplicate buttons, features or pages"; "Remove decode elsewhere, we already have these links in
+  the app's terms"; "Improve the app's page loading times, responsiveness"; "Grade the app before and after".
+- **The Boss was right, and it was one line.** `chosen()` in `assets/garage.js` ended `return picked.length ? picked :
+  all;` — so with nothing ticked a download exported **every** saved car. It now returns only what is ticked, and the
+  handler says *"Select at least one vehicle — or tick Select all — then download."* (or *"Nothing saved to export
+  yet."* when the garage is empty).
+- **"Decode elsewhere" removed** from `decode.html` (the Vincario, NHTSA and CARFAX list). **Correction —** the Boss
+  said those links were already in the terms; they were **not**: `legal.html` carried no external decoder link at all.
+  A short *Other decoders* paragraph now sits in the Independence card, so the links live in the terms, and only there.
+- **Duplicate audit.** One real find: **`tools/vin-compare.html` is an orphan** — no page in the app links to it, so it
+  is a second decoder reachable only by typing its URL. Not duplicates: index's tabs against the standalone pages (the
+  app shell against the deep links), "Download DNA" against "Download everything" (saved vehicles against the account's
+  JSON). Neither changed; the orphan is named in `docs/app-grading.md` and needs the Boss's call.
+- **Loading and responsiveness, honestly.** The audit found the real defect, and it was not speed: **seven pages loaded
+  an asset with no `?v=`** — `assets/motion.css` on reset, legal, about, makes, vault and signin, `assets/makes.js` on
+  makes, and `assets/supabase-config.js` on those and pricing — so a deploy could pair a new page with a cached old
+  script. Every asset on every page now carries `?v=p61`. The one real speed gain left is **not loading
+  `data/vehicles.csv` (1.1 MB) and the engine file until a brand is opened or searched**: a real change, and it needs
+  a decision about how much of the catalogue must be there at first paint. **No load time was measured** — this browser
+  has no devtools panel, so the perf grade is structural, not timed.
+- **Grades**: `docs/app-grading.md` — 18 areas, before and after, each with its evidence: **≈3.4 / 10 before, ≈8.6 / 10
+  after**, for the frontend-complete stage, with the five items still below 10 and who closes each.
+- **The exported files were never sent.** The Boss said "I will send you all the exported files" but none arrived in the
+  chat and none is in the project, so **the four garage exports and the account JSON were not inspected.** What the export
+  *produces* is known from `assets/export.js` and `assets/account.js`; the files themselves are not.
+- **Not verified**: none of this turn's changes was seen in a browser — the deploy was still building when the turn ended.
+  The checks for the next load: press Download DNA with nothing ticked → the selection message, no file; `decode.html` →
+  no "Decode elsewhere"; `legal.html` → the *Other decoders* paragraph with three links.
+- **Files**: `assets/garage.js`, `decode.html`, `legal.html`, `docs/app-grading.md` (new), all fourteen pages (version),
+  this tracker.
+- **Commits**: this turn's commit, pushed to `main`. `?v=p61`.
