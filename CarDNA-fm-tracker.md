@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 1 December 2026 — Chat 1, Turn 61
+> Last updated: 1 December 2026 — Chat 1, Turn 62
 
 ## How this file works
 
@@ -1898,3 +1898,37 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Files**: `assets/garage.js`, `decode.html`, `legal.html`, `docs/app-grading.md` (new), all fourteen pages (version),
   this tracker.
 - **Commits**: this turn's commit, pushed to `main`. `?v=p61`.
+
+
+
+### Turn 62 — The exported files arrive; everything in them fixed; the Excel turned vertical
+
+- **Input**: "Fix everything. Improve also the excel table, make it better looking cuz the table is
+  horizontal. Make it vertical and rename headers and first row and first column."
+- **The Boss's files arrived** at `data/desktop-MS-edge-Garage — CarDNA/` (Turn 61 asked for them): the account
+  JSON, the CSV (BOM, 107 lines), the Markdown (563 lines), the .xlsx and the PDF. **Three defects, confirmed
+  from the files themselves, all three now fixed in `assets/export.js` for every format:**
+  1. **A European car exported a file of dashes.** SEAT `VSSZZZ5FZKR032237` had only "Vehicle descriptor"
+     filled; the AUDIs had make, year and plant and nothing else — while the decoder showed the whole structural
+     decode. Cause: vPIC files nothing for a non-US VIN and the export only ever carried vPIC's fields. Now
+     `schemaFields()` appends a **Structural decode** section (WMI, manufacturer, country, market, model year,
+     plant, serial, check digit) and `withStructure(vin, fields)` fills it from `CarDNAVin.structure(vin)`, so a
+     European export is worth having.
+  2. **The formats disagreed about the same car.** The Markdown and the JSON name SEAT 2019 SEAT, while the CSV's
+     Make and Model columns were empty. `withStructure()` now fills Make and Model year from the structural decode
+     when vPIC filed none, so all four formats name the same car.
+  3. **Raw numbers leaked into the file**: `Displacement (L) 2.998832712`, `(CC) 2998.832712`. `tidy()` rounds
+     CC and CI to whole numbers and the litre figure to two decimals — 3.00 L, 2,999 cc, as the page reads.
+- **The Excel workbook is now vertical.** It was `[Section, Field, <one column per car>]`; it is now **one row per
+  vehicle**, with a header row of field labels and the car in the first column (`header()` and `line(v)` in
+  `toXlsx`): `Vehicle · VIN · …112 field columns… · Recalls · Campaigns`. Every per-model sheet has the same
+  header row and its own single row. The recall reason and the campaign detail are carried in their own columns,
+  so no information was lost by dropping the old per-car block.
+- **What is right and stays right** (from the files): the Honda record complete; **24 campaigns listed with
+  components**; the three European cars' recalls say **"not checked"** with the honest reason, exactly as the project
+  asks; the account JSON's own note that a listed vehicle may have been refused.
+- **Verified**: not in a browser — the build for this turn was still running, and a downloaded .xlsx or .pdf cannot
+  be opened from this chat. **The three fixes are read from the code, not seen in a file.** The check to run: export
+  one European car as .xlsx and confirm its Structural decode section and one row per car.
+- **Files**: `assets/export.js`, `README.md`, all fourteen pages (version), this tracker. **Commits**: this turn's
+  commit, pushed to `main`. `?v=p62`.

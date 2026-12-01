@@ -64,7 +64,60 @@
         out.push({ label: pair[0], key: pair[1], section: section.title });
       });
     });
+
+    /* The structural decode is part of every car's record — for a European VIN it is the only part —
+       so the export carries it as a section of its own. Without this a European car exported a file of
+       dashes while the decoder showed the WMI, the plant and the model year (Turn 62). */
+    if (!out.some(function (field) { return field.key === "WMI"; })) {
+      [["WMI (positions 1–3)", "WMI"],
+       ["Manufacturer (WMI)", "Structural make"],
+       ["Country of origin", "Country of origin"],
+       ["Market / region", "Market region"],
+       ["Model year (position 10)", "Structural year"],
+       ["Plant code (position 11)", "Plant code"],
+       ["Serial (positions 12–17)", "Serial"],
+       ["Check digit (position 9)", "Check digit"]].forEach(function (pair) {
+        out.push({ label: pair[0], key: pair[1], section: "Structural decode" });
+      });
+    }
     return out;
+  }
+
+  /* vPIC files the displacement raw — "2.998832712" — while the decoder shows 3.0 L. Round the three
+     fields that carry a unit, so a file reads the way the page does (Turn 62). */
+  function tidy(fields) {
+    var places = { "Displacement (CC)": 0, "Displacement (CI)": 0, "Displacement (L)": 2 };
+
+    Object.keys(places).forEach(function (key) {
+      var value = Number(String(fields[key] == null ? "" : fields[key]).replace(/,/g, ""));
+      if (!isFinite(value) || !String(fields[key]).trim()) { return; }
+      fields[key] = value.toFixed(places[key]);
+    });
+  }
+
+  /* The structural decode, merged in beside vPIC's fields, and the car's own identity where vPIC filed
+     none — so every format names the same car and the European record is not a row of dashes. */
+  function withStructure(vin, fields) {
+    var decoder = window.CarDNAVin;
+    var structural = decoder && typeof decoder.structure === "function" ? decoder.structure(vin) : null;
+    if (!structural) { tidy(fields); return fields; }
+
+    var wmiMake = structural.make && structural.make !== "not in the WMI table" ? structural.make : "";
+
+    fields["WMI"] = structural.wmi || "";
+    fields["Structural make"] = wmiMake;
+    fields["Country of origin"] = structural.origin || "";
+    fields["Market region"] = structural.region || "";
+    fields["Structural year"] = structural.year || "";
+    fields["Plant code"] = structural.plant || "";
+    fields["Serial"] = structural.serial || "";
+    fields["Check digit"] = structural.check || "";
+
+    if (!fields["Make"] && wmiMake) { fields["Make"] = wmiMake; }
+    if (!fields["Model Year"] && structural.year) { fields["Model Year"] = structural.year; }
+
+    tidy(fields);
+    return fields;
   }
 
   function carName(vehicle) {
@@ -314,43 +367,35 @@
     var fields = schemaFields();
     var encoder = new TextEncoder();
 
-    var merged = [["Section", "Field"].concat(vehicles.map(carName))];
-    fields.forEach(function (field) {
-      var row = [field.section, field.label];
-      vehicles.forEach(function (v) { row.push((fieldsByVin[v.vin] || {})[field.key] || ""); });
-      merged.push(row);
-    });
+    /* One row per vehicle and one column per field — the shape a spreadsheet is read in. The first row
+       names the fields, the first column names the car. It used to be the other way round, every vehicle a
+       column, which is why the Boss called the table horizontal (Turn 62). */
+    function header() {
+      return ["Vehicle", "VIN"].concat(fields.map(function (field) { return field.label; }))
+        .concat(["Recalls", "Campaigns"]);
+    }
 
-    var sheets = [{ name: "All vehicles", rows: merged }];
+    function line(v) {
+      var data = fieldsByVin[v.vin] || {};
+      var recall = recallsByVin[v.vin] || {};
+      var list = recall.ok === false ? [] : (recall.recalls || []);
+      var summary = recall.ok === false ? "not checked" : (list.length ? String(list.length) : "none");
+      var detail = recall.ok === false
+        ? (recall.reason || "the lookup did not run")
+        : list.map(function (r) {
+            return [r.campaign, r.component].filter(Boolean).join(" — ");
+          }).join("; ");
+
+      return [carName(v), v.vin]
+        .concat(fields.map(function (field) { return data[field.key] || ""; }))
+        .concat([summary, detail]);
+    }
+
+    var sheets = [{ name: "All vehicles", rows: [header()].concat(vehicles.map(line)) }];
     var used = { "All vehicles": true };
 
     vehicles.forEach(function (v) {
-      var rows = [["Field", "Value"]];
-      var data = fieldsByVin[v.vin] || {};
-      rows.push(["VIN", v.vin]);
-      rows.push(["Vehicle", carName(v)]);
-      rows.push(["", ""]);
-      fields.forEach(function (field) {
-        rows.push([field.label, data[field.key] || ""]);
-      });
-
-      rows.push(["", ""]);
-      rows.push(["Recalls", ""]);
-      var recall = recallsByVin[v.vin] || {};
-      var list = recall.ok === false ? [] : (recall.recalls || []);
-      if (recall.ok === false) {
-        rows.push(["Campaigns on record", "not checked — " + (recall.reason || "lookup did not run")]);
-      } else if (!list.length) {
-        rows.push(["Campaigns on record", "none"]);
-      } else {
-        list.forEach(function (recall) {
-          rows.push([
-            [recall.campaign, recall.component].filter(Boolean).join(" — "),
-            [recall.remedy, recall.date ? "filed " + recall.date : ""].filter(Boolean).join(" · ")
-          ]);
-        });
-      }
-      sheets.push({ name: sheetName(shortName(v), used), rows: rows });
+      sheets.push({ name: sheetName(shortName(v), used), rows: [header(), line(v)] });
     });
 
     var files = [];
@@ -518,9 +563,9 @@
       var vehicle = vehicles[i];
       if (onProgress) { onProgress(i, vehicles.length, vehicle); }
       try {
-        fieldsByVin[vehicle.vin] = await fetchFields(vehicle.vin);
+        fieldsByVin[vehicle.vin] = withStructure(vehicle.vin, await fetchFields(vehicle.vin));
       } catch (err) {
-        fieldsByVin[vehicle.vin] = {};
+        fieldsByVin[vehicle.vin] = withStructure(vehicle.vin, {});
         if (window.console && window.console.warn) { window.console.warn(err); }
       }
       recallsByVin[vehicle.vin] = await fetchRecalls(vehicle.vin);
