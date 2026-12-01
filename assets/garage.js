@@ -725,12 +725,14 @@
       if (!vehicles.length) { status("Nothing saved to export yet.", "error"); return; }
 
       busy = true;
-      status("Decoding " + vehicles.length + (vehicles.length === 1 ? " vehicle" : " vehicles") + "…", "");
+      /* The wording says what happens: a saved car is usually already filed, so nothing is decoded
+         again — the record is read from the cache and only a missing one is looked up (Turn 60). */
+      status("Preparing " + vehicles.length + (vehicles.length === 1 ? " vehicle" : " vehicles") + "…", "");
 
       try {
         var fieldsByVin = await window.CarDNAExport.prepare(vehicles, function (done, total, vehicle) {
           status(vehicle
-            ? "Decoding " + vehicle.vin + " (" + (done + 1) + " of " + total + ")…"
+            ? "Reading " + vehicle.vin + " (" + (done + 1) + " of " + total + ")…"
             : "Building the file…", "");
         });
 
