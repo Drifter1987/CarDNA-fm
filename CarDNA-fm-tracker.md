@@ -59,11 +59,11 @@ documents into one shell without breaking a single URL.
 `b11870f`; Turn 57's commit sits on top of it. The Pages build and deploy were green on `5dae17f`, and
 `b572386` was verified in the browser after its deploy landed.
 
-**The cache's write is the server's from Turn 57 (`D-17`).** `supabase/functions/cardna-decode` asks NHTSA
-itself and stores the answer with the service key; `docs/supabase-cache-lock.sql` revokes the browser's insert
-and update, so no account can put a record behind a VIN. **Neither is deployed or run** — that is the Boss's
-two steps, and until they happen the decoder reads the cache as before and a miss is answered from NHTSA in
-the page. `?v=p57` on all fourteen pages.
+**The cache's write is the server's from Turn 57 (`D-17`), and it is proved.** `supabase/functions/cardna-decode`
+is **deployed** and every check run against it passes: a signed-in decode of `1G1ZT53826F109149` filed one row,
+written by the function, because the deployed `assets/vin.js?v=p57` no longer writes. **The lock is the one step
+still unverified**: `docs/supabase-cache-lock.sql` must be run, and that can only be seen in the dashboard's
+policy list — no request this chat can make distinguishes the two states. `?v=p57` on all fourteen pages.
 
 **The front door is open and proved (Turn 55 built it, Turn 56 checked it on the live site).** `index.html`,
 `decode.html` and `makes.html` left `PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes
@@ -1721,3 +1721,35 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Open**: the deploy and the lock SQL (the Boss's two steps); the guest half of `D-18`, still never seen;
   `D-12`–`D-14` and `D-4`; and `F-13`'s vendor proxy and `F-29`'s real session swap, which now have a
   deployed function to sit on.
+
+
+
+#### Turn 57 — verified on Supabase and in the browser (next day, 1 December 2026)
+
+- **Input**: "Check on supabase if everything is done properly. What's next?"
+- **The function is deployed, and it is the writer.** Three independent checks, none of them a guess:
+  - `GET /functions/v1/cardna-decode` → **401 `UNAUTHORIZED_NO_AUTH_HEADER`**, while the same call to a
+    made-up name → **404 `NOT_FOUND` "Requested function was not found"**. The gateway knows this function
+    and asks for a JWT before letting anything in; the difference between the two answers is the proof.
+  - **A signed-in decode filed a row.** `1G1ZT53826F109149` (2006 CHEVROLET Malibu, 30 of 104 fields) was
+    decoded in the browser as the owner on the live site, and `decode_cache` then held four rows, the newest
+    `1G1ZT53826F109149 · source vpic · fetched_at 2026-12-01T20:41:48Z`. The deployed `assets/vin.js?v=p57`
+    has no write path left, so that row can only be the function's.
+  - **Reading still works for a stranger**: a request with nothing but the publishable key returns the rows,
+    which is what `report.html` depends on.
+- **The decode itself**, from the inspector's report: the chip reads `drifter_87@live.com · ROLE · OWNER`,
+  `Admin` appears in the nav, the status line reads **"2006 CHEVROLET Malibu · 30 of 104 fields filed"**, the
+  hint **"Decoded from NHTSA vPIC + structural decode — full field set, free."**, no red banner, notes `ok`
+  with error code `0`, and reloading `?vin=` reproduces the result. No console error, no failed request.
+- **Still unverified, and it needs one look in the dashboard: the lock SQL.** `docs/supabase-cache-lock.sql`
+  revokes `insert`/`update`/`delete` from `anon, authenticated` — but every request this chat can make is
+  either anonymous (which never had those grants) or the function's own service key, so **no test from here
+  distinguishes "run" from "not run"**. The check is one screen: Database → Policies → `decode_cache` must
+  list exactly **one** policy, `decode_cache_read`, command SELECT. Two lines in the SQL Editor do the same:
+  `select policyname, cmd, roles from pg_policies where tablename = 'decode_cache';` and
+  `select grantee, privilege_type from information_schema.role_table_grants where table_name = 'decode_cache';`
+  (expect SELECT for `anon` and `authenticated`, no INSERT or UPDATE).
+- **Correction —** this supersedes the "Not verified: no browser ran this turn" line of Turn 57 above, which
+  was true when it was written.
+- **Files**: this tracker only; no code, no asset, no page version changed.
+- **Commits**: this turn's tracker commit, pushed.
