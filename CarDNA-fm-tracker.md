@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 29 November 2026 — Chat 1, Turn 57
+> Last updated: 1 December 2026 — Chat 1, Turn 58
 
 ## How this file works
 
@@ -59,11 +59,12 @@ documents into one shell without breaking a single URL.
 `b11870f`; Turn 57's commit sits on top of it. The Pages build and deploy were green on `5dae17f`, and
 `b572386` was verified in the browser after its deploy landed.
 
-**The cache's write is the server's from Turn 57 (`D-17`), and it is proved.** `supabase/functions/cardna-decode`
-is **deployed** and every check run against it passes: a signed-in decode of `1G1ZT53826F109149` filed one row,
-written by the function, because the deployed `assets/vin.js?v=p57` no longer writes. **The lock is the one step
-still unverified**: `docs/supabase-cache-lock.sql` must be run, and that can only be seen in the dashboard's
-policy list — no request this chat can make distinguishes the two states. `?v=p57` on all fourteen pages.
+**The cache's write is the server's from Turn 57 (`D-17`), and both halves are proved.** The function
+`supabase/functions/cardna-decode` is deployed, and `docs/supabase-cache-lock.sql` has been run: the grant dump
+the Boss pasted shows `authenticated` and `anon` with **SELECT only**, while `service_role` keeps INSERT, UPDATE
+and DELETE. So a signed-in browser can no longer write the cache, and the function can. `JTDKN36U001234567`
+returned `[]` before a signed-in decode and `[{vin, source:"vpic"}]` after it — the write path working **after**
+the lock. `?v=p57` on all fourteen pages.
 
 **The front door is open and proved (Turn 55 built it, Turn 56 checked it on the live site).** `index.html`,
 `decode.html` and `makes.html` left `PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes
@@ -1753,3 +1754,37 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
   was true when it was written.
 - **Files**: this tracker only; no code, no asset, no page version changed.
 - **Commits**: this turn's tracker commit, pushed.
+
+
+
+#### Turn 58 — the lock, read straight from the grants the Boss pasted (1 December 2026)
+
+- **Input**: "I ran the supabase-cache-lock.sql but not sure what it does and how to check its
+  effectiveness", with the `information_schema.role_table_grants` output.
+- **What the output says, read as a set** (not line by line — the rows are ordered by grantee, not by
+  privilege):
+  - `authenticated` → **SELECT only.**
+  - `anon` → **SELECT only.**
+  - `service_role` → SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER.
+  - `postgres` → the table's owner, whose remaining rights are implicit and never listed.
+  - **The two lines that matter: there is no INSERT and no UPDATE for `authenticated`.** That is stronger than
+    a policy: the privilege itself is gone, so a signed-in browser's `POST /rest/v1/decode_cache` is refused
+    with `permission denied for table decode_cache` (code `42501`) before row-level security is even consulted,
+    and re-adding a policy by mistake could not silently reopen it.
+- **What the file does, plainly:** drops `decode_cache_insert`, `decode_cache_update` and any delete policy;
+  recreates the one public read policy; revokes insert, update and delete from `anon, authenticated`; leaves
+  `service_role` alone. Reading stays public, so `report.html` and the decoder still answer from the cache; only
+  the function can write.
+- **It did not break the writer.** After the lock, `JTDKN36U001234567` returned `[]` and then, after one
+  signed-in decode on the live site, `[{"vin":"JTDKN36U001234567","source":"vpic"}]`. That row can only be the
+  function's: the deployed `assets/vin.js?v=p57` has no write path left.
+- **A decode that vPIC rejected, rendered honestly** (the inspector's own report): `1HGCV1F30JA123456` gave
+  `2018 HONDA Accord · 60 of 104 fields filed`, the red hint `Decoded with warnings — vPIC reports an invalid
+  VIN, structural data filled in.` and the banner `vPIC could not fully decode this VIN. 1 - Check Digit (9th
+  position) does not calculate properly`. No page-level error, and no silent "it worked".
+- **Correction —** the block above ("Still unverified… the lock SQL") was true when it was written; this turn's
+  grant dump closes it, and **no step of `D-17` is open any more**.
+- **Files**: this tracker only. No code, no asset and no page version changed.
+- **Commits**: this turn's tracker commit, pushed.
+- **What is left for this feature**: nothing. The guest half of `D-18` is the next unproved behaviour, and it is
+  a different feature.
