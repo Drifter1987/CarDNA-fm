@@ -513,6 +513,56 @@
     return SECTIONS.reduce(function (total, section) { return total + section.fields.length; }, 0);
   }
 
+  /* One VIN, resolved the way the decoder resolves it, for a surface that has no form of its own
+     (F-17's bulk upload, Turn 59). The order is the decoder's: the cache, then the edge function,
+     then NHTSA from this page — and the structural decode fills what vPIC did not file. A cached row
+     with no fields is treated as a miss, so an old empty answer never becomes a saved car. */
+  function resolveFields(vin) {
+    var problem = validate(vin);
+    if (problem) { return Promise.resolve({ ok: false, error: problem }); }
+
+    function fill(parsed) {
+      var fields = parsed.fields;
+      var structural = structuralDecode(vin);
+      if (!fields["Make"] && structural.make) { fields["Make"] = structural.make; }
+      if (!fields["Model Year"] && structural.year) { fields["Model Year"] = structural.year; }
+      return {
+        ok: true,
+        fields: fields,
+        notes: parsed.notes || {},
+        structural: structural,
+        label: [fields["Model Year"], fields["Make"], fields["Model"]].filter(Boolean).join(" ")
+      };
+    }
+
+    function fromPage() {
+      return fetch(ENDPOINT + encodeURIComponent(vin) + "?format=json").then(function (response) {
+        if (!response.ok) { throw new Error("HTTP " + response.status); }
+        return response.json();
+      }).then(extract).then(fill);
+    }
+
+    return cachedPayload(vin).then(function (payload) {
+      var parsed = payload ? extract(payload) : null;
+      if (parsed && Object.keys(parsed.fields).length) { return fill(parsed); }
+      return fileDecode(vin).then(function (answer) {
+        if (!answer) { return fromPage(); }
+        return fill(extract(answer));
+      });
+    }).catch(function (error) {
+      return { ok: false, error: error && error.message ? error.message : String(error) };
+    });
+  }
+
+  /* The decode path, for a page that has no decoder of its own. `check` is the VIN rule, so a bulk
+     upload rejects a row before it asks anyone anything. */
+  window.CarDNAVin = {
+    resolve: resolveFields,
+    check: validate,
+    structure: structuralDecode,
+    fieldCount: countFields
+  };
+
   function renderRecent(host, onPick) {
     if (!host) { return; }
     var list = getRecent();

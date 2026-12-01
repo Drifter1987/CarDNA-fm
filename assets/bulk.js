@@ -1,7 +1,8 @@
 /* F-17 — bulk VIN upload.
-   The reading and checking are real: a CSV is parsed in the browser and every row is
-   validated against the same rule the decoder uses. Only the upload is missing, so the
-   panel reports exactly what would happen and then says it is not connected. */
+   Real as of Turn 59: the CSV is parsed and checked in the browser, then every valid VIN is decoded
+   through the same path the decoder uses and saved to this account's garage — one at a time, in order,
+   stopping when the plan's saved-vehicle limit is reached. Nothing is written for a row that fails the
+   VIN rule, and every row it cannot take is named with its reason instead of being dropped. */
 (function () {
   "use strict";
 
@@ -25,10 +26,64 @@
     });
   }
 
-  window.CarDNABulk = {
-    live: false,
+  /* How many more vehicles this plan keeps: -1 when it has no cap. Asked before each save, because the
+     garage's own count grows as the run goes on. */
+  function room() {
+    var a = window.CarDNAAuth;
+    var lim = a && a.limitsNow ? a.limitsNow() : null;
+    if (!lim || !lim.vehicles) { return -1; }
+    var saved = window.CarDNAGarage ? window.CarDNAGarage.list().length : 0;
+    return Math.max(lim.vehicles - saved, 0);
+  }
 
-    /* Contract: upload({ file }) → { ok, accepted, rejected:[{ vin, reason }] }. */
+  function fullMessage() {
+    var a = window.CarDNAAuth;
+    var lim = a && a.limitsNow ? a.limitsNow() : null;
+    var plan = a && a.effectivePlan && a.planLabel
+      ? a.planLabel(a.effectivePlan())
+      : "current";
+    var cap = lim && lim.vehicles ? lim.vehicles : 0;
+    return "The " + plan + " plan keeps " + cap +
+      (cap === 1 ? " saved vehicle" : " saved vehicles") + ".";
+  }
+
+  /* One VIN: decode it, then save it under the identity the decode filed. */
+  function add(vin) {
+    if (!window.CarDNAVin) {
+      return Promise.resolve({ ok: false, error: "The decoder is not loaded on this page." });
+    }
+
+    return Promise.resolve(window.CarDNAVin.resolve(vin)).then(function (answer) {
+      if (!answer || answer.ok === false) {
+        return { ok: false, error: (answer && answer.error) || "It could not be decoded." };
+      }
+      if (!window.CarDNAGarage) {
+        return { ok: false, error: "The garage is not loaded on this page." };
+      }
+
+      var f = answer.fields || {};
+      var saved = window.CarDNAGarage.save({
+        vin: vin,
+        year: f["Model Year"] || "",
+        make: f["Make"] || "",
+        model: f["Model"] || ""
+      });
+
+      if (saved && saved.ok === false) {
+        return { ok: false, error: saved.error || "The garage refused it." };
+      }
+      return { ok: true, label: answer.label || "" };
+    }).catch(function (error) {
+      return { ok: false, error: error && error.message ? error.message : String(error) };
+    });
+  }
+
+  window.CarDNABulk = {
+    live: true,
+
+    /* Contract: upload({ file }) → { ok, message, detail }.
+       detail carries every list — saved, already, failed, rejected — so the panel can name each one
+       rather than summarize what it did. */
     upload: function (args) {
       var file = args && args.file;
       if (!file) { return { ok: false, error: "Choose a CSV file first." }; }
@@ -48,16 +103,54 @@
           if (VIN.test(vin)) { accepted.push(vin); }
           else { rejected.push({ vin: vin, reason: "Not 17 characters without I, O or Q." }); }
         });
+        if (!accepted.length) {
+          return { ok: false, error: "No row is a valid VIN: " + rows.length + " checked, none usable." };
+        }
 
-        return {
-          ok: false,
-          error: "preview",
-          message: rows.length + " row" + (rows.length === 1 ? "" : "s") + " read: " +
-            accepted.length + " valid VIN" + (accepted.length === 1 ? "" : "s") +
-            (rejected.length ? ", " + rejected.length + " rejected" : "") +
-            ". Uploading them to your garage is not connected yet, so nothing was saved.",
-          detail: { accepted: accepted, rejected: rejected }
-        };
+        var savedVins = [];
+        var already = [];
+        var failed = [];
+        var stop = "";
+
+        return accepted.reduce(function (chain, vin) {
+          return chain.then(function () {
+            if (stop) { failed.push({ vin: vin, reason: stop }); return; }
+            if (window.CarDNAGarage && window.CarDNAGarage.has(vin)) { already.push(vin); return; }
+            if (room() === 0) {
+              stop = fullMessage() + " Remove one, or move up a plan.";
+              failed.push({ vin: vin, reason: stop });
+              return;
+            }
+
+            return add(vin).then(function (result) {
+              if (!result.ok) {
+                failed.push({ vin: vin, reason: result.error });
+                /* A refusal that empties the plan stops the run; a decode failure does not, because the
+                   next VIN can still be good. */
+                if (room() === 0) { stop = result.error; }
+                return;
+              }
+              savedVins.push(vin);
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          var parts = [
+            savedVins.length + " saved",
+            already.length + " already in your garage",
+            failed.length + " not saved",
+            rejected.length + " rejected"
+          ];
+
+          return {
+            ok: true,
+            message: accepted.length + " valid VIN" + (accepted.length === 1 ? "" : "s") + " of " +
+              rows.length + " row" + (rows.length === 1 ? "" : "s") + " — " + parts.join(" · ") + "." +
+              (failed.length ? " " + failed[0].reason : ""),
+            detail: { saved: savedVins, already: already, failed: failed, rejected: rejected }
+          };
+        });
+      }).catch(function (error) {
+        return { ok: false, error: error && error.message ? error.message : String(error) };
       });
     }
   };

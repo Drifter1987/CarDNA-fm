@@ -507,11 +507,14 @@
       else { statusEl.removeAttribute("data-tone"); }
     }
 
-    /* What this plan allows, next to what is actually saved. */
+    /* What this plan allows, next to what is actually saved. Nothing is shown until the session and the
+       profile have resolved: a cold load used to print "Free plan · 4 of 1 saved vehicle · over the limit"
+       before the account arrived, which is wrong for staff and alarming for any paid plan (Turn 59). */
     function renderLimit(count) {
       var el = document.getElementById("garage-limit");
       if (!el) { return; }
       var a = window.CarDNAAuth;
+      if (!a || !a.state || !a.state.ready) { el.textContent = ""; return; }
       var lim = limits();
       if (!a || !lim) { el.textContent = ""; return; }
       var cap = lim.vehicles

@@ -18,7 +18,7 @@
     overage: false,     /* F-14 per-lookup overage billing */
     parts: false,       /* F-15 licensed parts catalogue */
     recalls: true,      /* F-16 — live: NHTSA public data, wired in Turn 33 */
-    bulkUpload: false,  /* F-17 bulk VIN upload */
+    bulkUpload: true,   /* F-17 — live: CSV decoded and saved to the garage, wired in Turn 59 */
     apiKeys: false,     /* F-18 customer API key */
     seats: false,       /* F-19 seats and invitations */
     invoices: false,    /* F-20 invoice billing and SLA */

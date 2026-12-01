@@ -77,7 +77,7 @@ the wording is the same on every surface.
 | F-14 | Overage billing per extra EU decode | pricing, garage, decode | frontend-only | `overage` |
 | F-15 | Licensed parts catalogue: diagrams, OEM numbers, fitment | `index.html` Catalogue tab | frontend-only | `parts` |
 | F-16 | Recalls and complaints on a vehicle | `decode.html`, exports | live | — |
-| F-17 | Bulk VIN upload (CSV) | `garage.html` | frontend-only | `bulkUpload` |
+| F-17 | Bulk VIN upload (CSV) | `garage.html` | live (Turn 59): `assets/bulk.js` parses the file, checks every row against the decoder's VIN rule, then decodes each valid VIN through `window.CarDNAVin.resolve` (the decoder's own path: cache, edge function, NHTSA) and saves it with `CarDNAGarage.save` — one at a time, in order, stopping at the plan's saved-vehicle limit. Every row it cannot take is named with its reason. | — |
 | F-18 | Customer API key and API | `garage.html`, admin | frontend-only | `apiKeys` |
 | F-19 | Seats and team invitations | `garage.html`, admin | frontend-only | `seats` |
 | F-20 | Invoice billing, annual terms, SLA | `pricing.html`, admin | frontend-only | `invoices` |
@@ -115,7 +115,7 @@ Built in Turn 31, each with its badge, its states and a module that already retu
 
 | Page | Flag | Surface | Module |
 |---|---|---|---|
-| `garage.html` | `bulkUpload` | Bulk VIN upload: a real CSV parse and per-row validation, then an honest "not connected" | `assets/bulk.js` |
+| `garage.html` | `bulkUpload` | Bulk VIN upload: a real CSV parse, per-row validation, then each valid VIN decoded and saved — **now live** (Turn 59), so its badge is hidden | `assets/bulk.js` |
 | `garage.html` | `apiKeys` | API key panel, Workshop and Business only | `assets/api.js` |
 | `garage.html` | `seats` | Team seats: invitation field, gated by `PLAN_LIMITS[plan].seats` | `assets/team.js` |
 | `garage.html` | `gdpr` | Data export and account deletion with a typed confirmation | `assets/account.js` |

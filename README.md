@@ -50,7 +50,7 @@ npx serve .
 | `assets/preview.js` | The start icon: marks a feature that is built in the interface but not wired yet, and hides the marker the moment its flag turns true |
 | `assets/surfaces.js` | The surface runtime: one panel per unwired feature, with locked, working, not-connected, done and error states decided in one place |
 | `assets/billing.js` | Checkout, the billing portal, invoices and overage — the shape a payment processor will return, without ever claiming a charge |
-| `assets/waitlist.js` · `assets/bulk.js` · `assets/api.js` · `assets/team.js` · `assets/account.js` · `assets/vehicle.js` · `assets/report.js` | The waitlist, bulk VIN upload (real CSV parsing), API key, team seats, data export/deletion, recalls and shareable-report modules behind the garage, pricing and decoder panels |
+| `assets/waitlist.js` · `assets/bulk.js` · `assets/api.js` · `assets/team.js` · `assets/account.js` · `assets/vehicle.js` · `assets/report.js` | The waitlist, bulk VIN upload (parsed, decoded and saved to the garage, stopped at the plan's limit), API key, team seats, data export/deletion, recalls and shareable-report modules behind the garage, pricing and decoder panels |
 | `assets/supabase-config.js` | Project URL and the publishable key. Only those two — never a secret key or a database password |
 | `assets/auth.js` | Accounts over the Supabase REST API: sign-in, sign-up, session refresh, profile (plan and role), the page gate (the decoder, home and catalogue answer a visitor with no account; garage, vault and console do not), the account chip, the decode allowance and activity logging |
 | `assets/admin.js` | Staff console: four tabs with the account table, a filterable activity table and the charts (period, kind and account filters), role and plan control, blocking, and the owner-only read-only "log in as" button — two steps in the page, never a native dialog |
@@ -132,7 +132,8 @@ the encrypted vault, Markdown / CSV / PDF / Excel export, the staff console, ana
 staff-readable), the **shareable report** at `report.html?vin=…` (the filed record only, readable without
 an account, served from the VIN cache — and a VIN shows there once someone has decoded it while signed in;
 the decoder's panel copies the link, and the report has its own Share button), the free plan's limits
-(3 decodes in total, 1 saved vehicle), self-serve account export and deletion, and **a public decoder** —
+(3 decodes in total, 1 saved vehicle), the **bulk VIN upload** (a CSV decoded and saved to the garage,
+stopped at the plan's saved-vehicle limit — Turn 59), self-serve account export and deletion, and **a public decoder** —
 `index.html`, `decode.html` and `makes.html` answer a visitor with no account at all, because vPIC is free
 and keyless and the catalogue is static. A visitor's three decodes are counted in the browser and move into
 the account at sign-in; the garage, the vault and the console stay behind the gate (`D-18`).
@@ -145,7 +146,7 @@ wiring for each:
 | Checkout, invoices, overage | `pricing.html` | a card processor (`D-12`) |
 | European full specification | `decode.html` result | the vendor contract (`D-13`) |
 | Licensed parts catalogue | `index.html` Catalogue tab | the licence (`D-14`) |
-| Bulk VIN upload | `garage.html` | the batch path into the garage |
+
 | API key | `garage.html` | `api_keys` and the gateway |
 | Team seats | `garage.html` | the `seats` table and the invitation email |
 | Email verification and recovery | `signin.html`, `reset.html` | a product-domain sender (`D-4`) |

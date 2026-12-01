@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 1 December 2026 — Chat 1, Turn 58
+> Last updated: 1 December 2026 — Chat 1, Turn 59
 
 ## How this file works
 
@@ -1788,3 +1788,47 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Commits**: this turn's tracker commit, pushed.
 - **What is left for this feature**: nothing. The guest half of `D-18` is the next unproved behaviour, and it is
   a different feature.
+
+
+
+### Turn 59 — Bulk VIN upload is wired, and the garage's cold-load plan line fixed
+
+- **Input**: "Go ahead with all points and steps that doesn't require payments."
+- **What that meant**: `D-12` payments, `D-13` European vendor, `D-14` parts licence, `F-13`, `F-14` and
+  `F-20` all need money or a contract, so none was touched. The guest half of `D-18` needs the Boss to sign
+  out (and I cannot sign them back in), and the export download needs a real desktop browser. That left the one
+  decision-free feature still marked frontend-only: **`F-17`, bulk VIN upload**.
+- **`F-17` — built, not just parsed.**
+  - **`assets/vin.js`** gained `resolveFields(vin)` at module scope and exports `window.CarDNAVin` —
+    `resolve`, `check`, `structure`, `fieldCount`. It follows the decoder's own order: the cache, then the
+    edge function, then NHTSA from the page, with the structural decode filling what vPIC did not file. A
+    cached row with no fields is treated as a miss, so an old empty answer cannot become a saved car. This
+    works on `garage.html` only because `assets/vin.js` was added there — its `init()` still returns early
+    when the page has no `#vin-form`, so nothing else changed on that page.
+  - **`assets/bulk.js`** now decodes and saves: each valid VIN through `CarDNAVin.resolve`, then
+    `CarDNAGarage.save` with the year, make and model the decode filed. It runs the list **in order, one at a
+    time**, re-reads the plan's room before each save (`CarDNAAuth.limitsNow()` against the garage's own
+    count), stops when the plan is full or a save is refused for the plan, and names every row it could not
+    take (`failed` and `rejected` carry the reason). A decode failure does not stop the run, because the next
+    VIN can still be good.
+  - **`garage.html`** — the badge is gone, the copy now says rows are decoded and saved up to the plan's
+    limit, and the button reads **"Decode and add to garage"**. **`assets/preview.js`** — `bulkUpload: true`.
+- **A real bug found by the browser check, and fixed.** On a **cold load** the plan line printed
+  **"Free plan · 4 of 1 saved vehicle · over the limit, remove one to save another"** before the profile
+  resolved, then emptied. `renderLimit()` now renders nothing until `CarDNAAuth.state.ready`, so a staff or paid
+  user never sees a Free cap that does not apply.
+- **What the browser could not do, stated plainly:** the file chooser. Clicking the visible "CHOOSE A CSV FILE"
+  box opened no dialog in the inspector's remote browser and it could not pick a file, so **the end-to-end bulk
+  run is unverified** — parsed, validated and wired, but not driven with a real CSV. The next check: choose a
+  two-row CSV on a real device and watch two cars appear, with a third refused on Free.
+- **Also unverified**: that a locked plan sees the card's own locked sentence (`data-needs="bulk"`), because the
+  owner's plan unlocks it.
+- **Published state**: the live site still served the `p57` build during this check (the bulk card still carried
+  the "Coming soon" star and the old copy, and its "Check a CSV" button answered "Choose a CSV file first." —
+  the module was live, the badge was not). `?v=p58` on all fourteen pages; the push is what closes that gap.
+- **Files**: `assets/vin.js`, `assets/bulk.js`, `assets/preview.js`, `assets/garage.js`, `garage.html`,
+  `README.md`, `cardna-fm-plan.md` (`F-17` row and the §4.2 table row), all fourteen pages (version), this
+  tracker.
+- **Commits**: this turn's commit, pushed to `main`.
+- **Open**: the bulk run with a real CSV and a lower plan; `D-12`/`D-13`/`D-14`/`D-4` — the Boss's decisions;
+  the guest half of `D-18`; the export download on a desktop browser.
