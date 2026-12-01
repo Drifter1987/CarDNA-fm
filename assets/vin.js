@@ -11,9 +11,12 @@
 
   /* ------------------------------------------------------------------ VIN cache (F-27)
      public.decode_cache holds the raw vPIC answer per VIN in its `payload` column (the table
-     predates this module, so the column is `payload`, not `fields`). Anyone may read it; a
-     signed-in account may write it. Both calls are best effort: if the table is missing or the
-     network fails, the decode simply goes to NHTSA as it always did. */
+     predates this module, so the column is `payload`, not `fields`). Everyone may read it, so the
+     public report and a repeat decode cost nothing. Nobody in this page writes it: the only writer
+     is the `cardna-decode` edge function, which asks NHTSA itself and holds the service key
+     (D-17, Turn 57 — `docs/supabase-cache-lock.sql` takes the browser's write away). Both calls
+     are best effort: if the function is not deployed or the network fails, the decode simply goes
+     to NHTSA as it did before, and files nothing. */
   function cacheConfig() {
     var cfg = window.CARDNA_SUPABASE || {};
     var auth = window.CarDNAAuth;
@@ -40,20 +43,28 @@
     }).catch(function () { return null; });
   }
 
-  function storePayload(vin, payload) {
+  /* The cache's write path, and the only one: the edge function asks NHTSA itself and stores the
+     answer with the service key, so what a visitor is shown comes from the register rather than from
+     whoever posted last. A guest has no token, so this returns null at once and the page fetches
+     NHTSA directly — which is why a report is filed by a *signed-in* decode, as the copy says. */
+  function fileDecode(vin) {
     var cfg = cacheConfig();
-    if (!cfg.base || !cfg.key || !cfg.token || !payload) { return; }
+    if (!cfg.base || !cfg.key || !cfg.token) { return Promise.resolve(null); }
 
-    fetch(cfg.base + "/rest/v1/decode_cache?on_conflict=vin", {
+    return fetch(cfg.base + "/functions/v1/cardna-decode", {
       method: "POST",
       headers: {
         apikey: cfg.key,
         Authorization: "Bearer " + cfg.token,
-        "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal"
+        "Content-Type": "application/json"
       },
-      body: JSON.stringify({ vin: vin, payload: payload, source: "vpic" })
-    }).catch(function () { /* the cache is an optimisation; a failed write costs nothing */ });
+      body: JSON.stringify({ vin: vin })
+    }).then(function (response) {
+      if (!response.ok) { return null; }
+      return response.json();
+    }).then(function (answer) {
+      return answer && answer.ok && answer.payload ? answer.payload : null;
+    }).catch(function () { return null; });
   }
 
   var SECTIONS = [
@@ -800,22 +811,22 @@
 
       try {
         /* F-27: a VIN this database has already read is answered from decode_cache, so a repeat
-           decode costs no vPIC call. A miss, a refusal or a missing table falls through to NHTSA. */
+           decode costs no vPIC call. A miss is filed by the edge function, which asks NHTSA itself.
+           A refusal, an undeployed function or a guest falls through to NHTSA from this page. */
         var payload = await cachedPayload(vin);
-        var fromCache = Boolean(payload);
-        if (!payload) {
+        var parsed = payload ? extract(payload) : null;
+        if (!parsed) {
+          payload = await fileDecode(vin);
+          if (payload) { parsed = extract(payload); }
+        }
+        if (!parsed) {
           var response = await fetch(ENDPOINT + encodeURIComponent(vin) + "?format=json");
           if (!response.ok) { throw new Error("HTTP " + response.status); }
           payload = await response.json();
+          parsed = extract(payload);
         }
-        var parsed = extract(payload);
         var fields = parsed.fields;
         var notes = parsed.notes || {};
-
-        /* Cache only a real answer: vPIC's error code is a row of its own, not a key on the
-           first row, so this asks the extractor what it actually got. An empty answer must never
-           be cached, or a VIN NHTSA later fixes would stay unreadable for good. */
-        if (!fromCache && Object.keys(fields).length) { storePayload(vin, payload); }
 
         var structural = structuralDecode(vin);
         if (!fields["Make"] && structural.make) { fields["Make"] = structural.make; }

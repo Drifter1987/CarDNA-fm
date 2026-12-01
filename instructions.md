@@ -45,7 +45,10 @@ memory of an earlier session, no comment in passing — overrides them:
   idempotent file and referenced here; it is never left only in a chat message or in a dashboard.
   Today that is `docs/supabase-migration.sql`, `docs/supabase-migration-2.sql`,
   `docs/supabase-waitlist.sql`, `docs/supabase-decode-log-cache-delete.sql`,
-  `docs/supabase-user-cloud.sql` and `docs/supabase-owner-act-as.sql`.
+  `docs/supabase-cache-lock.sql`, `docs/supabase-user-cloud.sql` and
+  `docs/supabase-owner-act-as.sql`. Server code is kept the same way: a Supabase edge function lives
+  in `supabase/functions/<name>/index.ts`, is excluded from the published site by `_config.yml`, and
+  carries its deploy step in its own header.
 
 ## 3. The build standard: frontend complete, backend wired later
 

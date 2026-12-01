@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 29 November 2026 — Chat 1, Turn 56
+> Last updated: 29 November 2026 — Chat 1, Turn 57
 
 ## How this file works
 
@@ -54,10 +54,16 @@ documents into one shell without breaking a single URL.
 
 ## Current state
 
-**Branch** `main`, with a `testing` staging branch beside it. Latest commit is `b572386` ("Give the export panel
-somewhere to put its JSON"), pushed, on top of `dfda48f`, `bd38272`, `5dae17f` and `b11870f`. The Pages build and
-deploy were green on `5dae17f`; `b572386` was verified in the browser after its deploy landed, which took one
-reload.
+**Branch** `main`, with a `testing` staging branch beside it. The latest pushed commit before this turn is
+`b572386` ("Give the export panel somewhere to put its JSON"), on top of `dfda48f`, `bd38272`, `5dae17f` and
+`b11870f`; Turn 57's commit sits on top of it. The Pages build and deploy were green on `5dae17f`, and
+`b572386` was verified in the browser after its deploy landed.
+
+**The cache's write is the server's from Turn 57 (`D-17`).** `supabase/functions/cardna-decode` asks NHTSA
+itself and stores the answer with the service key; `docs/supabase-cache-lock.sql` revokes the browser's insert
+and update, so no account can put a record behind a VIN. **Neither is deployed or run** — that is the Boss's
+two steps, and until they happen the decoder reads the cache as before and a miss is answered from NHTSA in
+the page. `?v=p57` on all fourteen pages.
 
 **The front door is open and proved (Turn 55 built it, Turn 56 checked it on the live site).** `index.html`,
 `decode.html` and `makes.html` left `PUBLIC_PAGES` in `assets/auth.js`, so a visitor with no account decodes
@@ -1668,3 +1674,50 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
   entry. All pushed.
 - **Open**: `D-17` (the server function that closes the cache write path) is now the largest remaining item; the
   guest half of `D-18`; 320 px; the arrow-key tab move; and the export's real file save.
+
+
+
+### Turn 57 — The cache's write moves to the server (`D-17`)
+
+- **Input**: "Go ahead, make no mistakes. We're in the final stages I guess" — the go-ahead for `D-17`, the
+  Supabase edge function that takes `decode_cache` writes away from the browser.
+- **What was wrong**: any signed-in account could `POST` an arbitrary `payload` for any valid VIN; the only
+  rule on that write was `char_length(vin) = 17`. With sign-ups open and `report.html` public, a stranger
+  could put a false record behind any VIN and have it shown to visitors. Both readers escape every value
+  (`escapeHtml` in `vin.js`, `esc()` in `report-view.js`), so the damage was false data, not script.
+- **Output**:
+  - **`supabase/functions/cardna-decode/index.ts` (new, 186 lines).** Answers the pre-flight; resolves the
+    caller's token against `/auth/v1/user`, so an anon key alone is refused; reads vPIC with an 8 s
+    `AbortController` timeout; writes the answer to `decode_cache` on `on_conflict=vin` with the service
+    key, **only when the answer carries a filed field** (empty, `0` and `Not Applicable` do not count); and
+    returns vPIC's payload unchanged, so the page renders it exactly as a direct read would. No imports, no
+    dependency: the platform supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+  - **`docs/supabase-cache-lock.sql` (new).** Drops `decode_cache_insert`, `decode_cache_update` and any
+    `decode_cache_delete`, recreates `decode_cache_read` for `anon, authenticated`, and revokes insert,
+    update and delete from both. `service_role` keeps its own grants, so the function still writes. The
+    file says the function must be deployed **first**, and gives the two read-only checks to run after.
+  - **`assets/vin.js`.** `storePayload` is gone, replaced by `fileDecode`: one POST to the function, null
+    for a guest (no token), null when the function is absent, refuses or answers nothing usable. `decode()`
+    now reads the cache, then asks the function, then falls back to NHTSA in the page — so nothing breaks
+    before the deploy.
+  - **`_config.yml`.** `supabase` and `*.ts` / `**/*.ts` excluded, so the function is never published;
+    without that line the new TypeScript would have been downloadable from the site.
+  - **Documents.** `instructions.md` §2 (the SQL list, and where server code lives), `cardna-fm-plan.md`
+    (F-27's row, the F-26/F-27 contract, §8 — `D-17` recorded as decided for the cache write),
+    `README.md`, `SECURITY.md` (`cardna-decode` named as the one function that holds the service key),
+    `docs/cloud-storage.md` (the cache's writer). `?v=p57` on all fourteen pages.
+- **Not done, and it needs the Boss**: the function is **not deployed** and the lock SQL is **not run**.
+  Neither is possible from this chat — there is no shell and no Supabase dashboard. Until both, a signed-in
+  decode files nothing new: the cache keeps answering what it already holds, a miss goes to NHTSA from the
+  page. Nothing is broken; the browser's write is simply the only one left, and it writes nothing.
+- **Not verified**: no browser ran this turn, so every statement above is read from the code, not observed.
+  The check after the deploy, in order: one signed-in decode of an unseen VIN writes exactly one row (table
+  editor); the same VIN again is answered from it with no vPIC call; a signed-in browser that POSTs to
+  `/rest/v1/decode_cache` is refused (`42501`), which is the hole closing.
+- **Files**: `supabase/functions/cardna-decode/index.ts` (new), `docs/supabase-cache-lock.sql` (new),
+  `assets/vin.js`, `_config.yml`, `instructions.md`, `cardna-fm-plan.md`, `README.md`, `SECURITY.md`,
+  `docs/cloud-storage.md`, all fourteen pages (version), this tracker.
+- **Commits**: this turn's commit, pushed to `main`.
+- **Open**: the deploy and the lock SQL (the Boss's two steps); the guest half of `D-18`, still never seen;
+  `D-12`–`D-14` and `D-4`; and `F-13`'s vendor proxy and `F-29`'s real session swap, which now have a
+  deployed function to sit on.

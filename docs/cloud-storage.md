@@ -13,7 +13,7 @@ decode would be charged — nothing here is a decision the Boss has already made
 | Encrypted vault | `public.cardna_cloud`, kind `vault`, key `current` — the AES-256-GCM blob | `assets/vault.js` |
 | Decode count | `public.decode_log`, one row per account per VIN | `assets/auth.js` |
 | Activity | `public.events` | `assets/auth.js`, `assets/admin.js` |
-| VIN cache (public data, not per account) | `public.decode_cache` | `assets/vin.js`, `assets/report-view.js` |
+| VIN cache (public data, not per account) | `public.decode_cache` | read by `assets/vin.js`, `assets/report-view.js`; written only by `supabase/functions/cardna-decode` (Turn 57) |
 
 `docs/supabase-user-cloud.sql` creates the second table: `(user_id, kind, key, data jsonb, updated_at)`,
 primary key on the first three, row-level security with **one policy per command, each `user_id =

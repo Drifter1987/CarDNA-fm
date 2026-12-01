@@ -18,7 +18,9 @@ old versions for ever. This page is the rule for what may be in it.
 (`sb_publishable_…`). Supabase marks that key safe to publish: it ships to every visitor's browser and
 grants nothing by itself. What any request may read or write is decided by **row-level security** in the
 database, not by the key. A secret key is what would end that protection, and it belongs in a server
-function's environment variables — never in a page.
+function's environment variables — never in a page. `supabase/functions/cardna-decode/index.ts` is that
+function: the platform hands it the service key, it is excluded from the published site, and it is the
+only writer of `public.decode_cache` (`docs/supabase-cache-lock.sql`).
 
 ## What the published site may carry
 

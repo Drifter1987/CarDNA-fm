@@ -58,6 +58,10 @@ exclude:
   - "**/*.sh"
   - "*.py"
   - "**/*.py"
+  # The server side of the app: the edge function's TypeScript, deployed by hand, never served.
+  - supabase
+  - "*.ts"
+  - "**/*.ts"
   # Build and dependency folders Jekyll excludes by default; listed so that overriding this key
   # never publishes them by accident.
   - .sass-cache

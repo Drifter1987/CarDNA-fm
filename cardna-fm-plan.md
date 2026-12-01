@@ -87,7 +87,7 @@ the wording is the same on every surface.
 | F-24 | Owner analytics dashboard | `admin.html` | live | — |
 | F-25 | Self-serve data export and account deletion | `garage.html` | live (limited): deletion proved end to end on a throwaway account in Turn 39 — the account and its rows go, and its credentials stop working; the browser cleanup after a deletion is still unreliable (the deleted account's chip and a raw foreign-key error were seen, fixed in Turn 40, never re-proved because a re-test needs another throwaway account). The database refuses `owner` by design. | — |
 | F-26 | Server-side entitlement check (decode count) | invisible | live: `assets/auth.js` calls `cardna_decode_usage()` on every decode and `cardna_record_decode()` after one, and takes the server's number when it is higher; `docs/supabase-decode-log-cache-delete.sql` has been run. Not yet proved: the fourth distinct VIN refused after the browser's own list is cleared. | — |
-| F-27 | Server-side VIN cache (`decode_cache`) | invisible | live: vPIC answers are read from and written to `decode_cache.payload` by `assets/vin.js` for signed-in decodes; the report reads it. Proved in Turn 43 (a signed-in decode filled the cache and the report rendered it). | — |
+| F-27 | Server-side VIN cache (`decode_cache`) | invisible | live for reading: `assets/vin.js` and `assets/report-view.js` read `decode_cache.payload`, proved in Turn 43 (a signed-in decode filled the row and the report rendered it). **The write belongs to the server from Turn 57 (`D-17`)**: `supabase/functions/cardna-decode` asks NHTSA itself and stores the answer with the service key, and `docs/supabase-cache-lock.sql` revokes the browser's insert and update, so no account can put an arbitrary record behind a VIN. Written and not yet deployed: until the function is deployed and the SQL is run, a cache miss is answered from NHTSA in the page and files nothing — nothing breaks, the cache simply stops filling. | — |
 | F-28 | One account's cloud storage (`cardna_cloud`) | `garage.html`, `vault.html` | live: `assets/cloud.js` mirrors recent lookups and the vault ciphertext per account, queues an offline change and states honestly when the table is missing. Saved vehicles were already per account in `vehicles`. `docs/supabase-user-cloud.sql` has been run and the garage and vault pages confirm it. Design, cost and the metering answer: `docs/cloud-storage.md`. | — |
 | F-29 | Owner's "log in as" view of one account (`cardna_act_as`) | `admin.html` | live and verified in the browser (Turn 47): `assets/actas.js` and a button that only the owner account sees (the database refuses anyone else by role **and** address), showing that account's profile, plan, cars, recent lookups, encrypted vault and decode count **read-only**, with a banner and a way back. Each use is written to `events` as `act_as` / `act_as_end`. It is not a Supabase session: that needs the service-role key on a server (`D-17`; written as `D-15` until Turn 54, a number already used for the badge text). `docs/supabase-owner-act-as.sql` has been run. | — |
 | F-30 | Public front door: home, decoder and catalogue answer a visitor | `index.html`, `decode.html`, `makes.html` | live (Turn 55, `D-18`): those three leave `PUBLIC_PAGES` in `assets/auth.js`, so a stranger sees a decode rather than a sign-in form; `garage`, `vault` and `admin` stay gated. A guest's three decodes are kept under `guest` on the device and merged into the account by `adoptGuestDecodes()` at sign-in, so signing up cannot hand out a second allowance. A saved vehicle without an account stays in the browser and says so. | — |
@@ -278,8 +278,15 @@ nothing else. Data shapes are final now; the view must not change when the real 
 
 - **F-26:** a single `entitlements` function returning the plan's remaining decodes and vehicle slots,
   read by the app instead of counting in `localStorage`. Makes F-08 a real limit.
-- **F-27:** write vPIC answers into `public.decode_cache` and read them before calling NHTSA. Prerequisite
-  for F-13's cost control and F-23's free repeat views.
+- **F-27:** read vPIC answers before calling NHTSA, and write a miss from the server. Both halves are
+  live: the read is `decode_cache_read` (public), and the write is
+  `supabase/functions/cardna-decode/index.ts` — the function asks vPIC itself, keeps the service key,
+  and writes only an answer that carries a filed field, so an empty reply never freezes a VIN. The
+  browser's write is revoked by `docs/supabase-cache-lock.sql`. Prerequisite for F-13's cost control
+  and F-23's free repeat views.
+- **Done when:** a signed-in decode of an unseen VIN writes one row, a repeat decode is served from it,
+  and a signed-in browser that tries `POST /rest/v1/decode_cache` is refused. The first two are the
+  Turn 43 proof; the third is the check to run after the deploy.
 
 ## 6. What is never faked
 
@@ -310,8 +317,11 @@ processor decision; P5 needs the vendor and catalogue decisions.
 - Catalogue licence scope and terms (`D-14`).
 - Transactional email provider and sending domain (`D-4`).
 - Freeze of prices and caps for launch (`D-5`).
-- Server-side functions: the cache write path, the European proxy and a real session swap all need one edge
-  function (`D-17`).
+- Server-side functions (`D-17`), **decided in Turn 57 for the cache write**: one Supabase edge
+  function, `supabase/functions/cardna-decode`, now owns the `decode_cache` write and the browser's
+  write is revoked (`docs/supabase-cache-lock.sql`). Still to build on the same foundation: the
+  European vendor proxy (F-13's key stays off the page) and a real session swap for the owner's
+  "log in as" (F-29).
 - The public front door (`D-18`), **decided in Turn 55**: the home shell, the decoder and the catalogue
   answer a visitor with no account; the garage, the vault and the console stay gated; the guest's three
   decodes carry into the account. `F-30` is the row that records it.

@@ -151,8 +151,12 @@ wiring for each:
 | Email verification and recovery | `signin.html`, `reset.html` | a product-domain sender (`D-4`) |
 
 **Live in the database:** the server-side decode count (`F-26`) and the VIN cache (`F-27`) run on
-`docs/supabase-decode-log-cache-delete.sql`; the cache was proved in Turn 43 — a signed-in decode writes the
-vPIC answer and the report renders it. **Per-account cloud storage (`F-28`)** runs on
+`docs/supabase-decode-log-cache-delete.sql`; the cache was proved in Turn 43 and `report.html` renders it.
+**Since Turn 57 the cache is written by the server, not by the browser:** `supabase/functions/cardna-decode`
+asks NHTSA itself and stores the answer with the service key, and `docs/supabase-cache-lock.sql` takes the
+browser's insert and update away, so no account can put a record behind a VIN. Both are written and waiting
+for a deploy; until then a cache miss is answered from NHTSA in the page. **Per-account cloud storage
+(`F-28`)** runs on
 `docs/supabase-user-cloud.sql`: recent lookups and the vault cipher text live in `cardna_cloud`, and the
 garage and vault pages say so. **The owner's read-only "log in as" view (`F-29`)** runs on
 `docs/supabase-owner-act-as.sql` and is verified in the browser, including the database's refusal of every
@@ -168,6 +172,7 @@ other account. The licensed parts layer and the European vendor proxy still need
 | `README.md` | This file: what the product is, publicly |
 | `CarDNA-fm-tracker.md` | The turn-by-turn record: decisions, what was verified, what is open |
 | `docs/cloud-storage.md` | One account's storage: what is in which table, why it is cheap, and how a paid decode would be charged |
+| `supabase/functions/cardna-decode/index.ts` | The decode cache's only writer: a Supabase edge function that asks NHTSA itself and stores the answer with the service key, so what the public report shows is the register's record (repository only, deployed by hand) |
 | `AGENT.md` | Superseded by `instructions.md`; kept for history |
 
 ## What is deliberately not here yet
