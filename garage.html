@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Garage — CarDNA</title>
 <meta name="description" content="Your saved vehicles, with full decode export to Excel, Markdown, CSV or PDF.">
-<link rel="stylesheet" href="assets/style.css?v=p58">
-<link rel="stylesheet" href="assets/motion.css?v=p58">
+<link rel="stylesheet" href="assets/style.css?v=p59">
+<link rel="stylesheet" href="assets/motion.css?v=p59">
 </head>
 <body data-require-auth>
 
 <div data-site-header data-site-root=""></div>
-<script src="assets/site-shell.js?v=p58"></script>
+<script src="assets/site-shell.js?v=p59"></script>
 
 <main>
   <section class="page-head">
@@ -100,16 +100,20 @@
         <div class="surface" data-surface="bulk" data-call="CarDNABulk.upload" data-needs="bulk">
           <h3>Bulk VIN upload</h3>
           <p>
-            One CSV, one VIN per line, up to 2 MB. Every row is checked against the same rule the
-            decoder uses, then each valid VIN is decoded and saved to this garage — up to what your plan
-            keeps. A row it cannot take is named, never dropped in silence.
+            A CSV one VIN per line, or paste them into the box. Every row is checked against the same
+            rule the decoder uses, then each valid VIN is decoded and saved to this garage — up to what
+            your plan keeps. A row it cannot take is named, never dropped in silence.
           </p>
           <div class="surface-controls">
             <label class="file-pick">
               <span class="file-pick__label">Choose a CSV file</span>
               <span class="file-pick__name" data-file-name>No file chosen</span>
-              <input type="file" accept=".csv,text/csv" data-arg="file" aria-label="CSV file of VINs">
+              <input type="file" accept=".csv,text/csv,text/plain" data-arg="file" aria-label="CSV file of VINs">
             </label>
+            <textarea class="vin-input" data-arg="text" rows="3" spellcheck="false"
+                      style="width:100%;margin-top:10px;resize:vertical"
+                      placeholder="…or paste the VINs here, one per line"
+                      aria-label="VINs to decode and save, one per line"></textarea>
           </div>
           <div class="vault-actions">
             <button class="btn btn--sm" type="button" data-surface-run>Decode and add to garage</button>
@@ -205,22 +209,22 @@
 
 <div data-site-footer data-site-root=""></div>
 
-<script src="assets/supabase-config.js?v=p58"></script>
-<script src="assets/auth.js?v=p58"></script>
-<script src="assets/app.js?v=p58"></script>
-<script src="assets/actas.js?v=p58"></script>
-<script src="assets/preview.js?v=p58"></script>
-<script src="assets/cloud.js?v=p58"></script>
-<script src="assets/garage.js?v=p58"></script>
-<script src="assets/vin-schema.js?v=p58"></script>
-<script src="assets/export.js?v=p58"></script>
-<script src="assets/vehicle.js?v=p58"></script>
-<script src="assets/surfaces.js?v=p58"></script>
-<script src="assets/vin.js?v=p58"></script>
-<script src="assets/bulk.js?v=p58"></script>
-<script src="assets/api.js?v=p58"></script>
-<script src="assets/team.js?v=p58"></script>
-<script src="assets/account.js?v=p58"></script>
-<script src="assets/motion.js?v=p58"></script>
+<script src="assets/supabase-config.js?v=p59"></script>
+<script src="assets/auth.js?v=p59"></script>
+<script src="assets/app.js?v=p59"></script>
+<script src="assets/actas.js?v=p59"></script>
+<script src="assets/preview.js?v=p59"></script>
+<script src="assets/cloud.js?v=p59"></script>
+<script src="assets/garage.js?v=p59"></script>
+<script src="assets/vin-schema.js?v=p59"></script>
+<script src="assets/export.js?v=p59"></script>
+<script src="assets/vehicle.js?v=p59"></script>
+<script src="assets/surfaces.js?v=p59"></script>
+<script src="assets/vin.js?v=p59"></script>
+<script src="assets/bulk.js?v=p59"></script>
+<script src="assets/api.js?v=p59"></script>
+<script src="assets/team.js?v=p59"></script>
+<script src="assets/account.js?v=p59"></script>
+<script src="assets/motion.js?v=p59"></script>
 </body>
 </html>

@@ -9,7 +9,18 @@
 
   /* ------------------------------------------------------------------ data */
 
+  /* A saved car's record is almost always already in `decode_cache` — it was decoded when it was saved —
+     so the export asks the decoder's own resolver first (cache, then the edge function, then NHTSA)
+     instead of re-reading every VIN from NHTSA. Turn 60: a four-car export used to announce
+     "decoding 1 of 4 … 4 of 4" and make four vPIC calls. */
   async function fetchFields(vin) {
+    var decoder = window.CarDNAVin;
+    if (decoder && typeof decoder.resolve === "function") {
+      var resolved = await decoder.resolve(vin);
+      if (resolved && resolved.ok !== false) { return resolved.fields || {}; }
+      throw new Error((resolved && resolved.error) || ("no record for " + vin));
+    }
+
     var response = await fetch(ENDPOINT + encodeURIComponent(vin) + "?format=json");
     if (!response.ok) { throw new Error("vPIC HTTP " + response.status + " for " + vin); }
     var payload = await response.json();

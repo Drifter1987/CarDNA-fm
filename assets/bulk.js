@@ -20,7 +20,17 @@
 
   function rowsOf(text) {
     return text.split(/\r?\n/).map(function (line) {
-      return String(line).split(/[,;\t]/)[0].replace(/"/g, "").trim().toUpperCase();
+      return String(line).split(/[,;\t\s]+/)[0].replace(/"/g, "").trim().toUpperCase();
+    }).filter(function (value) {
+      return value && value !== "VIN";
+    });
+  }
+
+  /* A pasted list is read the same way a file is: one VIN per line, or several to a line separated by
+     spaces, commas or tabs. Nothing about the VIN rule loosens. */
+  function rowsOfPasted(text) {
+    return String(text).split(/[\s,;]+/).map(function (value) {
+      return value.replace(/"/g, "").trim().toUpperCase();
     }).filter(function (value) {
       return value && value !== "VIN";
     });
@@ -86,13 +96,20 @@
        rather than summarize what it did. */
     upload: function (args) {
       var file = args && args.file;
-      if (!file) { return { ok: false, error: "Choose a CSV file first." }; }
-      if (file.size > MAX_BYTES) {
+      var pasted = args && args.text ? String(args.text) : "";
+      var useText = pasted.trim().length > 0;
+
+      if (!file && !useText) {
+        return { ok: false, error: "Choose a CSV file, or paste the VINs in the box." };
+      }
+      if (file && !useText && file.size > MAX_BYTES) {
         return { ok: false, error: "Keep the file under 2 MB — that is around 60,000 VINs." };
       }
 
-      return readText(file).then(function (text) {
-        var rows = rowsOf(text);
+      var read = useText ? Promise.resolve(pasted) : readText(file);
+
+      return read.then(function (text) {
+        var rows = useText ? rowsOfPasted(text) : rowsOf(text);
         if (!rows.length) {
           return { ok: false, error: "That file has no rows. One VIN per line is enough." };
         }
