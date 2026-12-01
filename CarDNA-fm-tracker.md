@@ -6,7 +6,7 @@
 > Repository: https://github.com/Drifter1987/CarDNA-fm · branch `main`
 > Public site: https://drifter1987.github.io/CarDNA-fm/ — also the test surface; the private preview is retired
 > Staging branch: `testing`, merged into `main`; Pages serves `main` only
-> Last updated: 1 December 2026 — Chat 1, Turn 59
+> Last updated: 1 December 2026 — Chat 1, Turn 60
 
 ## How this file works
 
@@ -1832,3 +1832,31 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Commits**: this turn's commit, pushed to `main`.
 - **Open**: the bulk run with a real CSV and a lower plan; `D-12`/`D-13`/`D-14`/`D-4` — the Boss's decisions;
   the guest half of `D-18`; the export download on a desktop browser.
+
+
+
+### Turn 60 — The export stops re-decoding saved cars; bulk takes a pasted list
+
+- **Input**: five answers to Turn 59's list — "1. No idea what that is" (the CSV test), "2. Working, also if a
+  decode was repeated it is not getting counted which is good and intended", "3. … pressing Download DNA (pdf,
+  excel, md, csv) each download is showing decoding 1 of 4 then 2 of 4 … I expect that these saved in the garage
+  must be cached already, no?", "4. For later", "5. Explain more please", "6. Api keep it for later".
+- **A real bug, confirmed by the Boss.** `assets/export.js` called vPIC itself for **every** saved car
+  (`fetchFields`), so a four-car export made four vPIC calls and announced "decoding 1 of 4 … 4 of 4".
+  **The Boss was right: a saved car is nearly always already in `decode_cache`** — Honda `1HGCM82633A004352` and
+  SEAT `VSSZZZ5FZKR032237` are rows; the two AUDIs were not. `fetchFields` now asks `CarDNAVin.resolve`
+  first (cache, then the function, then NHTSA) and keeps its own vPIC read only where the decoder is not loaded.
+  The two AUDIs are filed by the function on the first export and read from the cache after that.
+- **Bulk VIN upload takes a pasted list**, so it no longer needs a CSV: a textarea (`data-arg="text"`) in
+  `garage.html`, `rowsOfPasted()` in `assets/bulk.js` (one per line, or separated by spaces, commas, semicolons
+  or tabs), and the file read is skipped when text is present. The VIN rule is unchanged; the file picker also
+  accepts `text/plain`.
+- **Not verified**: the deploy for this turn was still building when the turn ended, so **neither change was seen
+  in a browser**. The checks to run on the next load: paste two VINs into the bulk box → both saved; press
+  Download DNA → Markdown → no "decoding N of M" for a cached car; `decode_cache` gains the two AUDI rows.
+- **Files**: `assets/export.js`, `assets/bulk.js`, `garage.html`, all fourteen pages (version), this tracker.
+- **Commits**: `9789685` (Turn 59, pushed: bulk upload live, the garage's cold-load plan line fixed — the live page
+  still served `p57` during that check, job 143049625481) then `ee470ba` (this turn), both pushed. `?v=p59`.
+- **Answers given, not code**: (1) what a CSV is and that the box now accepts a pasted list; (5) what the Supabase
+  sign-up toggle and the two launch switches (`robots.txt`, `report.html`'s `noindex`) do, and why they are the last
+  step before launch. `F-18` (the API key) was deferred by the Boss: keep for later.
