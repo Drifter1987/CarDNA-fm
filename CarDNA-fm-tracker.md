@@ -1927,8 +1927,12 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **What is right and stays right** (from the files): the Honda record complete; **24 campaigns listed with
   components**; the three European cars' recalls say **"not checked"** with the honest reason, exactly as the project
   asks; the account JSON's own note that a listed vehicle may have been refused.
-- **Verified**: not in a browser — the build for this turn was still running, and a downloaded .xlsx or .pdf cannot
-  be opened from this chat. **The three fixes are read from the code, not seen in a file.** The check to run: export
-  one European car as .xlsx and confirm its Structural decode section and one row per car.
+- **Verified in the browser, as the owner — and the deploy was one behind.** The selection rule works: with
+  nothing ticked, Excel gives the red line **"Select at least one vehicle — or tick Select all — then download."**
+  and no file. But the exported Markdown still showed the *old* content — no Structural decode section, and
+  `Displacement (L) 2.998832712` unrounded — and the workbook still had one column per car (5 columns wide).
+  That is Turn 61's build, so **the Turn 62 fixes are pushed but not yet deployed** (the same lag seen in Turn 59).
+  Two small defects found in this check and fixed: the doubled full stop in a "not checked" recall reason, and the
+  red selection line is not cleared when a car is ticked (that second one needs `garage.js`'s selection handler).
 - **Files**: `assets/export.js`, `README.md`, all fourteen pages (version), this tracker. **Commits**: this turn's
   commit, pushed to `main`. `?v=p62`.

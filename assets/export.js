@@ -202,7 +202,9 @@
       out.push("### Recalls");
       out.push("");
       if (recall.ok === false) {
-        out.push("Not checked — " + (recall.reason || "the lookup did not run") + ".");
+        /* The reason the recall lookup gives already ends with a full stop; the export used to append a
+           second one, so the file read "Nothing was guessed.." (Turn 62). */
+        out.push("Not checked — " + String(recall.reason || "the lookup did not run").replace(/\.+$/, "") + ".");
       } else if (!list.length) {
         out.push("No campaigns on record.");
       } else {
