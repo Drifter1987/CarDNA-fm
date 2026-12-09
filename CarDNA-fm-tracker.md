@@ -1936,3 +1936,54 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
   red selection line is not cleared when a car is ticked (that second one needs `garage.js`'s selection handler).
 - **Files**: `assets/export.js`, `README.md`, all fourteen pages (version), this tracker. **Commits**: this turn's
   commit, pushed to `main`. `?v=p62`.
+
+
+
+### Turn 63 — Documenting every turn; the export files checked for exposure; free fixes started
+
+- **Input**: "From now on don't forget to document every single turn. Understood? Go ahead, with the open FREE steps."
+- **Understood, and applied from this turn on**: every turn is appended to this file, including turns that end
+  unfinished.
+- **Exposure check, first, because it was the riskiest item.** The Boss's export files sit in the project's
+  top-level `data/desktop-MS-edge-Garage — CarDNA/` folder, which is **outside the `CarDNA-fm` repository**. Git
+  does not track that folder, so nothing in it reached `origin`, and the Pages site cannot serve it. A repository-wide
+  search for the owner's address in the repository's JSON returned nothing. Result: **not exposed**. The files are
+  still on the device and should be deleted once the export is checked, because they hold the owner's address and
+  plan.
+- **Done in code** (not yet pushed or seen in a browser):
+  - **`assets/garage.js`** — ticking a car, or Select all, now clears the red "Select at least one vehicle…" prompt
+    (new `clearSelectionPrompt()`, called from the row checkbox and from Select all). Any other status message stays.
+  - **`404.html` (new)** — the Pages 404: a noindex page in the app's own shell, with links to Decode a VIN, Browse
+    brands and Home. It is published (it is not excluded), which is intended — GitHub serves it for any unknown path.
+  - **`assets/favicon.svg` (new)** — the CarDNA mark as an SVG icon, so no binary asset is needed.
+  - **`garage.html`** — `theme-color` and the favicon link added; `?v=p63` on its two stylesheets.
+- **Not done yet this turn** (the list continues next turn): the same favicon and theme-colour lines on the other
+  thirteen public pages, and the `?v=p63` bump everywhere; then the Open Graph share tags on the public pages; then a
+  check that `404.html` and `favicon.svg` are reachable on the live site and that `_config.yml` still publishes them.
+- **Not verified**: nothing above has been deployed or looked at in a browser. The 404 page and the icon have never
+  been requested from the live site.
+- **Files**: `assets/garage.js`, `404.html` (new), `assets/favicon.svg` (new), `garage.html`, this tracker.
+- **Commits**: none yet. The working tree is uncommitted.
+- **Open**: the remaining head lines on thirteen pages; Open Graph tags; the 404 and icon checks on the live site;
+  committing and pushing once the set is consistent (a half-updated set of pages would be inconsistent in the browser).
+
+
+
+#### Turn 63 — continuation: the icon, the share tags and the version set completed
+
+- **Input**: "Continue".
+- **Done, uncommitted until the commit that carries this entry**:
+  - **Icon and theme colour on all fifteen public pages**: `assets/favicon.svg` linked, `theme-color` set to the
+    app's dark background. The two tool pages use `../assets/favicon.svg`.
+  - **Open Graph tags** (`og:type`, `og:site_name`, `og:title`, `og:description`) on `index`, `decode`, `makes`,
+    `pricing`, `about` and `report`.
+  - **Version `?v=p63`** on every stylesheet and script reference. A repository-wide search finds no `?v=p62` left.
+  - **Publish rule checked**: `_config.yml` excludes neither `404.html` nor `assets/favicon.svg`, which is intended.
+- **Not verified**: nothing has been deployed or seen in a browser yet. The check after the push: a made-up path
+  should show the CarDNA 404; `assets/favicon.svg` should load; `decode.html` should carry the share tags.
+- **Files**: `assets/garage.js`, `404.html` (new), `assets/favicon.svg` (new), `garage.html`, `index.html`,
+  `decode.html`, `makes.html`, `pricing.html`, `about.html`, `report.html`, `legal.html`, `signin.html`,
+  `reset.html`, `vault.html`, `admin.html`, `tools/vin-compare.html`, `tools/parse-public-apis.html`, this tracker.
+- **Open after this turn**: the live check above; the export download in a real desktop browser; the guest half of
+  `D-18`; 320 px; the arrow-key tab move; the Boss's decisions `D-4`, `D-5`, `D-12`, `D-13`, `D-14`; `D-19` for the
+  orphan `tools/vin-compare.html`.

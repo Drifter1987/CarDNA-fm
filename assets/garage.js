@@ -507,6 +507,15 @@
       else { statusEl.removeAttribute("data-tone"); }
     }
 
+    /* The "select at least one" prompt answers a download that found nothing ticked. Once the
+       visitor ticks something, that prompt is out of date, so it goes; any other message stays. */
+    function clearSelectionPrompt() {
+      if (!statusEl) { return; }
+      if (statusEl.textContent === "Select at least one vehicle — or tick Select all — then download.") {
+        status("");
+      }
+    }
+
     /* What this plan allows, next to what is actually saved. Nothing is shown until the session and the
        profile have resolved: a cold load used to print "Free plan · 4 of 1 saved vehicle · over the limit"
        before the account arrived, which is wrong for staff and alarming for any paid plan (Turn 59). */
@@ -561,6 +570,7 @@
         else { delete selected[item.vin]; }
         wrap.classList.toggle("is-selected", box.checked);
         syncSelectAll();
+        clearSelectionPrompt();
       });
       check.appendChild(box);
       wrap.appendChild(check);
@@ -766,6 +776,7 @@
         if (selectAllEl.checked) {
           list.forEach(function (item) { selected[item.vin] = true; });
         }
+        clearSelectionPrompt();
         render();
       });
     }
