@@ -14,14 +14,15 @@
 begin;
 
 -- 1. F-27 — the VIN cache ----------------------------------------------------------------------
--- Public NHTSA data, so it is readable by anyone; only a signed-in account may fill it in, and
--- only with a real 17-character VIN.
+-- Public NHTSA data, so it is readable by anyone. WRITES ARE NOT HERE: since Turn 57 the cache is
+-- written only by the `cardna-decode` edge function, with the service key. The browser has no
+-- insert or update permission, and this file must never grant one back. Running it after
+-- docs/supabase-cache-lock.sql therefore leaves the cache locked (fixed Turn 64: this block used to
+-- recreate the insert and update policies and grant them to `authenticated`, which reopened the hole).
 --
 -- Correction (Turn 40): this table already existed in the project with a `payload` column, and
 -- `create table if not exists` therefore changed nothing. The live shape — and the shape the
--- browser modules read and write — is: vin, payload, source (default 'vincario'), fetched_at.
--- There is no `fields` column and no `hits` column; the block below now states the shape that is
--- actually in the database, so a fresh project and this one agree.
+-- browser modules read — is: vin, payload, source (default 'vincario'), fetched_at.
 
 create table if not exists public.decode_cache (
   vin        text not null,
@@ -39,19 +40,13 @@ create policy decode_cache_read on public.decode_cache
   for select to anon, authenticated
   using (true);
 
+-- The write policies are dropped, not created: the lock file's rule, restated so this file agrees.
 drop policy if exists decode_cache_insert on public.decode_cache;
-create policy decode_cache_insert on public.decode_cache
-  for insert to authenticated
-  with check (char_length(vin) = 17);
-
 drop policy if exists decode_cache_update on public.decode_cache;
-create policy decode_cache_update on public.decode_cache
-  for update to authenticated
-  using (true)
-  with check (char_length(vin) = 17);
+drop policy if exists decode_cache_delete on public.decode_cache;
 
 grant select on public.decode_cache to anon, authenticated;
-grant insert, update on public.decode_cache to authenticated;
+revoke insert, update, delete on public.decode_cache from anon, authenticated;
 
 -- 2. F-26 — the decode log ---------------------------------------------------------------------
 -- One row per account per VIN: decoding the same car twice is not two decodes.
@@ -206,8 +201,19 @@ begin
   delete from public.vehicles      where user_id = uid;
   delete from public.decode_log    where user_id = uid;
   delete from public.events        where user_id = uid;
-  delete from public.vault_entries where user_id = uid;
   delete from public.profiles      where id = uid;
+
+  /* Tables an older project may not have: delete from each only when it is there. The cloud rows
+     (`cardna_cloud`, the vault and recent lookups) are part of the account; this must match
+     docs/supabase-user-cloud.sql exactly, or running the two files in either order would leave a
+     deleted account's encrypted data behind (fixed Turn 64). */
+  if to_regclass('public.cardna_cloud') is not null then
+    execute 'delete from public.cardna_cloud where user_id = $1' using uid;
+  end if;
+  if to_regclass('public.vault_entries') is not null then
+    execute 'delete from public.vault_entries where user_id = $1' using uid;
+  end if;
+
   if mail is not null then
     delete from public.waitlist w where lower(w.email) = mail;
   end if;

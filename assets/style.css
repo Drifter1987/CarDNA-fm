@@ -1226,7 +1226,9 @@ body.is-app .site-header { flex: none; }
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  z-index: 20;
+  /* Above the sticky header (z-index 50): when the button is scrolled up under the header, the
+     first row was hidden behind it (found Turn 64). */
+  z-index: 60;
   min-width: min(280px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   display: grid;

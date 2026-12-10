@@ -782,6 +782,15 @@
     }
 
     if (menuEl) {
+      /* Opening the format menu with nothing ticked says so at once, not after a format is picked
+         (fixed Turn 64): the prompt is shown on the first press, and the menu still opens. */
+      menuEl.addEventListener("toggle", function () {
+        if (!menuEl.open) { return; }
+        if (!chosen().length && items().length) {
+          status("Select at least one vehicle — or tick Select all — then download.", "error");
+        }
+      });
+
       menuEl.addEventListener("click", function (event) {
         var button = event.target.closest ? event.target.closest("[data-download]") : null;
         if (!button) { return; }

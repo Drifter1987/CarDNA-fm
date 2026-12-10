@@ -82,7 +82,7 @@
       if (saved && saved.ok === false) {
         return { ok: false, error: saved.error || "The garage refused it." };
       }
-      return { ok: true, label: answer.label || "" };
+      return { ok: true, label: answer.label || "", year: f["Model Year"] || "" };
     }).catch(function (error) {
       return { ok: false, error: error && error.message ? error.message : String(error) };
     });
@@ -127,6 +127,7 @@
         var savedVins = [];
         var already = [];
         var failed = [];
+        var noYear = [];
         var stop = "";
 
         return accepted.reduce(function (chain, vin) {
@@ -148,6 +149,7 @@
                 return;
               }
               savedVins.push(vin);
+              if (!result.year) { noYear.push(vin); }
             });
           });
         }, Promise.resolve()).then(function () {
@@ -158,12 +160,19 @@
             rejected.length + " rejected"
           ];
 
+          /* A VIN whose model-year position holds no year code is saved with no year. The decoder
+             knows that, so the run says it, rather than leaving a bare make in the list (Turn 64). */
+          var yearNote = noYear.length
+            ? " " + noYear.length + " saved with no model year (" + noYear.join(", ") + ") — the VIN's year position has no year code."
+            : "";
+
           return {
             ok: true,
             message: accepted.length + " valid VIN" + (accepted.length === 1 ? "" : "s") + " of " +
               rows.length + " row" + (rows.length === 1 ? "" : "s") + " — " + parts.join(" · ") + "." +
+              yearNote +
               (failed.length ? " " + failed[0].reason : ""),
-            detail: { saved: savedVins, already: already, failed: failed, rejected: rejected }
+            detail: { saved: savedVins, already: already, failed: failed, rejected: rejected, noYear: noYear }
           };
         });
       }).catch(function (error) {
