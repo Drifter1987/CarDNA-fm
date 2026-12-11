@@ -2043,3 +2043,37 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Open**: a check that the three code fixes work on the next deploy (the year note on a bulk run with the bad VIN;
   the prompt on the first press; the menu above the header); the guest half of `D-18`; the report count decision; the
   check-digit warning on the bulk path; the focus-ring colour.
+
+
+
+### Turn 65 — What each role may do, and how well the database enforces it
+
+- **Input**: "What rules does each role have? And what permissions does each role have. Grade the permissions and
+  roles rules."
+- **Method**: read the three roles from `assets/auth.js` (`PLAN_LIMITS`, `isOwner`, `isStaff`, the role preview),
+  the console's controls in `assets/admin.js`, and the enforcement in the SQL files. Graded for the **database**,
+  because a rule enforced only in the page is a convenience: anyone with a browser can call the API directly.
+- **Written**: `docs/roles-and-permissions.md` — the roles, a permissions table (each capability, which role may do
+  it, and where it is enforced), the grades with their evidence, and a read-only check the owner runs in the SQL
+  Editor.
+- **The grades (0–10, on enforcement)**: owner-only views 9; account deletion 9; the garage cap 8 (a counted value,
+  not a row lock, so two parallel saves could race); the cache write 9; staff reads of `events` and the waitlist 8;
+  export by plan 4 (page only; a commercial rather than a privacy risk); page gates 6. **Overall about 6.5 / 10.**
+- **The most serious open finding, graded 3 and not yet proved either way**: the three functions that change plans,
+  roles and block status (`admin_set_plan`, `owner_set_role`, `admin_set_status`) are **called by the console but
+  defined in no SQL file in the repository**. The owner ran the console's grants and role changes in Turn 47, so
+  the functions exist in the live database, but their source, their caller check and their `search_path` are not
+  recorded here. Separately, no `profiles` update policy or guard trigger appears in any file. If `profiles` lets a
+  user update their own row without a column guard, a user could set their own role to `owner`. **That is the first
+  thing to check, not the last.**
+- **Corrections made while writing**: the first draft said admins can block accounts without checking the console's
+  block control; it calls `admin_set_status`, which is in the same unrecorded set, so the document now lists it. The
+  check query was widened to all three functions.
+- **Not verified**: nothing was run against the live database from this chat. The grades read the repository and the
+  app's calls. The owner's role and the "log in as" rule were observed in the browser (Turns 47 and 56).
+- **Files**: `docs/roles-and-permissions.md` (new), this tracker.
+- **Commits**: to be made this turn, then pushed. `docs/` is excluded from the published site, so the document is not
+  served.
+- **Open**: run the three read-only checks in the document's last section and record the result here; if the
+  `profiles` self-update is unrestricted, fix it before any other access work; copy the three functions' definitions
+  into the repository as `docs/supabase-roles.sql` so the access model is reviewable like the rest of the schema.
