@@ -2077,3 +2077,74 @@ own bugs stood between "wired" and "works", all found in the browser and fixed:
 - **Open**: run the three read-only checks in the document's last section and record the result here; if the
   `profiles` self-update is unrestricted, fix it before any other access work; copy the three functions' definitions
   into the repository as `docs/supabase-roles.sql` so the access model is reviewable like the rest of the schema.
+
+
+
+### Turn 66 — The role-rule checks in the live Supabase SQL Editor: one of three done
+
+- **Input**: "Check now whether 1 is done" (the three read-only queries in `docs/roles-and-permissions.md`), then "Check on the browser supabase is opened", then "Continue".
+- **Result, query 3 (triggers on `profiles`)**: one trigger, `profiles_touch`, `BEFORE UPDATE`, calling `touch_updated_at()`. By its name it stamps an update time and does not check `role` or `plan`. So it gives **no** protection against a user raising their own role or plan. This is the one finding of the turn, and it supports the document's warning.
+- **Not done, query 1 (the three functions) and query 2 (the `profiles` policies)**: the SQL Editor in the shared browser kept the earlier query text in its editor, and Select-all plus Delete did not clear it. Each run therefore failed on a stray fragment (`syntax error at or near "elect"`). **Nothing was changed in the database.** Every run was a read, and the failed runs did not execute.
+- **Not claimed**: no role rule is proved safe, and none is proved unsafe. Query 2 is the one that decides whether a user can update their own row. Until it is read, role escalation stays graded 3.
+- **Next**: the owner runs queries 1 and 2 in a new query tab (the `+` next to "Untitled query"), so the old text does not carry over, and pastes the results. Query 1 returns the three functions' source. Query 2 returns the `profiles` policies.
+- **Files**: this tracker only.
+- **Commits**: to be made with this entry.
+
+
+
+### Turn 67 — Query 2 read: a user can update their own profile row; the rest is unproved
+
+- **Input**: "Continue".
+- **Result, query 2 (policies on `profiles`)**, read from the live SQL Editor, six rows:
+  - `profiles insert own`, INSERT, `{authenticated}`
+  - `profiles owner read all`, SELECT, `{authenticated}`, `is_owner()`
+  - `profiles owner update all`, UPDATE, `{authenticated}`, `is_owner()`
+  - `profiles read own`, SELECT, `{authenticated}`, `id = auth.uid()`
+  - `profiles staff read all`, SELECT, `{authenticated}`, `is_staff()`
+  - `profiles update own`, UPDATE, `{authenticated}`, `id = auth.uid()`
+- **What this means**: any signed-in account can UPDATE its own `profiles` row. Whether that lets it change `role` or
+  `plan` depends on two things this read did not show: the policy's `with_check` expression, and the column-level
+  `UPDATE` grants on `profiles`. The only trigger on the table (query 3, Turn 66) stamps a timestamp and checks neither.
+  **So role escalation is an open question with a real route to it, not a proved risk.** Graded 3 until the two
+  remaining reads are in.
+- **The two reads still needed** (read-only, run in a fresh query tab so no old text carries over):
+
+```sql
+select policyname, with_check from pg_policies where tablename = 'profiles' and cmd = 'UPDATE';
+
+select grantee, column_name, privilege_type
+  from information_schema.column_privileges
+ where table_name = 'profiles' and grantee in ('authenticated', 'anon')
+ order by grantee, column_name;
+```
+
+- **Interpretation**: if `profiles update own` has a `with_check` that pins `role` and `plan` to their current values, or
+  `authenticated` has UPDATE only on display columns, the route is closed. If neither holds, a user can set their own
+  role to `owner`, and that becomes the first fix (a column grant or a guard trigger), before any other access work.
+- **Browser state**: the shared SQL Editor kept leftover text from earlier runs and would not clear, so repeated
+  edits failed on stray fragments. Nothing was changed in the database; every run was a read.
+- **Files**: this tracker.
+- **Commits**: with this entry.
+
+
+
+### Turn 68 — A signed-in user could raise their own role; the lock written, not yet run
+
+- **Input**: "Continue", after the grant read in Turn 67.
+- **Found, read from the live database (read-only)**: `authenticated` holds UPDATE on every column of `profiles`,
+  including `role`, `plan` and `status`. The `profiles update own` policy lets a signed-in account update its own row.
+  Together, **a signed-in account could set its own role to `owner` through the API.** This is the most serious finding
+  of the access review, and it was open to any account with a sign-in.
+- **Checked before fixing**: the console's three functions (`admin_set_plan`, `owner_set_role`, `admin_set_status`) and
+  the helpers `is_owner` and `is_staff` all run as the definer with `search_path=public`. They keep their own rights, so
+  removing the browser's UPDATE on `role`, `plan` and `status` does not stop the console. The app itself never sends a
+  role or plan in a profile update: `updateProfile` in `assets/auth.js` is called nowhere with those fields.
+- **Written, not run**: `docs/supabase-profile-lock.sql` revokes UPDATE on `role`, `plan`, `status`, `blocked_at` and
+  `blocked_reason` from `authenticated`. It changes no data and is idempotent. Its header gives the read-only check and
+  the console test to run afterwards.
+- **Not done**: the lock has not been run on the live database. Running it changes the database, so it is the owner's
+  step. The access grade stays at 3 until it is run and the check reads back without `role`, `plan` or `status`.
+- **After running it, the owner checks**: the check query in the file's header returns no `role`, `plan` or `status`, and
+  the console's plan and role controls still save, since they go through the definer functions.
+- **Files**: `docs/supabase-profile-lock.sql` (new), this tracker.
+- **Commits**: with this entry, then pushed. `docs/` is excluded from the published site.
