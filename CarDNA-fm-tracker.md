@@ -2210,3 +2210,32 @@ select column_name from information_schema.column_privileges
 - **Grade**: role escalation stays at 3 until the check reads back as above.
 - **Files**: `docs/supabase-profile-lock.sql` (rewritten), this tracker.
 - **Commits**: with this entry, then pushed.
+
+
+
+### Turn 71 — The live grant check stopped by the browser; the owner runs the check
+
+- **Input**: "Continue".
+- **Attempted**: four more reads of the live `authenticated` UPDATE grant on `profiles` in the shared browser. Each
+  time the SQL Editor redirected to Observability or lost the editor text, so no result was read.
+- **Result**: **the live state of the corrected profile lock is unknown.** It may or may not be in place. The
+  Turn 70 revoke and grant were typed and run, but no result was read back. Nothing in this turn changed the database.
+- **Decision**: stop driving the browser's SQL editor for database work. The owner runs the check in the Supabase
+  dashboard.
+- **The owner's check** (read-only, in a fresh query tab):
+
+```sql
+select privilege_type from information_schema.role_table_grants
+ where table_name = 'profiles' and grantee = 'authenticated' and privilege_type = 'UPDATE';
+-- expect: no rows
+
+select column_name from information_schema.column_privileges
+ where table_name = 'profiles' and grantee = 'authenticated' and privilege_type = 'UPDATE'
+ order by column_name;
+-- expect: display_name only
+```
+
+- **If it is not in place**: run `docs/supabase-profile-lock.sql` (the corrected file) once.
+- **Grade**: role escalation stays at 3 until the owner reports the check.
+- **Files**: this tracker.
+- **Commits**: with this entry, then pushed.
